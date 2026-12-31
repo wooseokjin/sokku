@@ -41,6 +41,9 @@ p{margin:16px auto;font-size:clamp(15px,3vw,18px)}
 [data-do=create]{font-size:20px;min-width:224px}
 [data-do=create]:after{content:' ▶';font-size:14px;color:#aa4b41}
 .link{margin-top:15px}
+#more{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+#more .link{margin-left:0;margin-right:0}
+.new{display:inline-block;min-width:21px;background:#e8506a;color:#fff;border-radius:11px;padding:2px 5px;margin-left:3px}
 #more .link{background:#492851bf;border-radius:22px;padding:9px 17px}
 @media(max-height:700px){main{padding:10px 0}h1.welcome{font-size:40px}#scene{margin:40px auto 6px}}
 </style>
@@ -691,10 +694,11 @@ function paint(t,look,action,phase,visitor,items,welcome){
   for(const x of [-7,2])b(92+x*scale,base-2*scale,5*scale,3*scale,'#604051')
   g.drawImage(OfficePixels.body(look),92-12*scale,base-26*scale+Math.round(Math.sin(t*.004)),24*scale,26*scale)
  }
- if(action){let end={rock:110,dog:px+15,poop:46,snack:147,gift:112,clean:60}[action]
+ if(action){let end={rock:110,dog:px+15,poop:136,snack:147,gift:112,clean:60}[action]
  const u=Math.min(1,phase*4,(1-phase)*5)
  person(visitor,Math.round(171+(end-171)*u),Math.round(82-u*6+Math.sin(phase*28)*2))}
- if(items.poop){b(42,99,13,6,'#8c4737');b(45,96,8,5,'#aa5840');r(48,94,3,4,ink);r(46,101,1,2,milk);r(51,101,1,2,milk)}
+ // 똥은 코기에 가리지 않는 오른쪽 빈 바닥에 둔다
+ if(items.poop){b(160,99,15,7,'#8c4737');b(162,95,11,6,'#a5533c');b(165,91,6,6,'#bd6a4a');r(165,101,1,2,milk);r(169,101,1,2,milk)}
  if(items.gift){b(109,94,14,12,'#ec5264');b(108,92,16,5,'#ff8e71');r(115,92,3,13,gold);b(111,89,5,4,gold);b(117,89,5,4,gold)}
  if(items.dog)heart(px+4,65,'#ee3359')
  if(items.snack){b(157,52,20,23,'#67507a');r(158,62,17,2,milk);b(174,52,8,23,milk)}
@@ -722,17 +726,25 @@ const dialog=$('dialog'),form=$('form')
 const nameOK=n=>typeof n==='string'&&n.trim()&&n.length<=10
 const button=(a,label,c='')=>'<button type="button" class="'+c+'" data-do="'+a+'">'+label+'</button>'
 const say=s=>$('#say').textContent=s
-function apply(set,a){if(a==='clean')delete set.poop;if(a==='poop')delete set.clean;set[a]=true}
+// 청소하면 똥이 사라지고 냉장고가 닫힌다. 어지르면 반짝임이 사라진다. 선물은 남는다.
+function apply(set,a){if(a==='clean'){delete set.poop;delete set.snack}if(a==='poop'||a==='snack')delete set.clean;set[a]=true}
+const marks=list=>{const set={};for(const v of list)apply(set,v.a);return set}
 function idle(){
- acting=null;queue=[];items={}
- for(const v of records)apply(items,v.a)
+ acting=null;queue=[];items=marks(records)
  $('#rec').hidden=true;$('#log').hidden=true
 }
 const online=location.protocol!=='file:'
-let busy=false,epoch=0,hasMine=false
+let busy=false,epoch=0,hasMine=false,seen=0,login=null,last=null,kind=''
+// 방문 별명은 이 기기에만 기억한다. 내 방이 있으면 내 별명을 먼저 써 둔다.
+const nickKey='banggeut.nick.1'
+let nick='',myNick=''
+try{nick=localStorage.getItem(nickKey)||''}catch{}
+function remember(n){nick=n;try{n?localStorage.setItem(nickKey,n):localStorage.removeItem(nickKey)}catch{}}
+const fresh=()=>online?records.filter(v=>v.seq>seen):[]
+const problems={taken:'누가 먼저 쓰는 아이디야. 다른 걸로!',user:'아이디는 영문 소문자랑 숫자 4~16자야.',pass:'비밀번호는 6자 이상, 아이디랑 다르게!',login:'아이디나 비밀번호가 달라.',unsafe:'지금 있는 방부터 지켜 줘!'}
 async function api(op,args={}){
  const res=await fetch('api.php',{method:'POST',headers:{'X-Banggeut':'1','Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(10000)})
- if(!res.ok)throw Error(res.status===429?'잠깐 쉬고 다시 와 줘!':res.status===404?'찾을 수 없는 방이에요.':'서버 연결 실패. 다시 시도해 줘!')
+ if(!res.ok)throw Error(problems[(await res.json().catch(()=>({}))).code]||(res.status===429?'잠깐 쉬고 다시 와 줘!':res.status===404?'찾을 수 없는 방이에요.':'서버 연결 실패. 다시 시도해 줘!'))
  return res.json()
 }
 async function home(replay=false){
@@ -746,9 +758,15 @@ async function home(replay=false){
    if(ticket!==epoch)return
    data.mine=result.mine||null
    hasMine=!!result.hasMine||!!data.mine
-   if(data.mine)data.visits['v'+data.mine.id]=result.records
+   if(data.mine){data.visits['v'+data.mine.id]=result.records;seen=result.seen;login=result.login}
+   if(result.room){data.visits['v'+result.room.id]=result.marks.map(a=>({a}));myNick=result.nick}
    render(result.room)
-   if(replay===true&&owner)play(records.length?records:samples,records.length?'replay':'sample')
+   if(replay===true&&owner){
+    // 새로 온 것만 튼다. 많으면 마지막 여덟 장면만 재연하고 나머지는 글로 적는다. 새것이 없으면 최근 네 장면.
+    const now=fresh(),list=now.length?now:records.slice(-4)
+    if(now.length){const top=now[now.length-1].seq;api('seen',{seq:top}).then(()=>seen=Math.max(seen,top)).catch(()=>{})}
+    play(list.length?list:samples,list.length?'replay':'sample')
+   }
   }catch(e){
    say(e.message);$('nav').innerHTML=button('stop','다시 시도')+button('mine','홈으로')
   }
@@ -769,9 +787,9 @@ function render(remote){
  $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
  $('h1').classList.toggle('welcome',!guest&&!owner)
  $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?'나만의 작은 픽셀 세상':'나만의 작은 픽셀 세상'
- say(owner?(records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
- $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'):button('create','내 방 만들기','gold')
- $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점으로 놀기','link'):button('demo','우군이네 놀러 가기 →','link')
+ say(owner?(fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
+ $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'+(fresh().length?' <b class="new">'+fresh().length+'</b>':'')):button('create','내 방 만들기','gold')
+ $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점으로 놀기','link')+(online?button('key',login?'내 방 열쇠':'내 방 지키기','link'):''):button('demo','우군이네 놀러 가기 →','link')+(online?button('login','내 방 있어요','link'):'')
  if(online)return
  if(owner&&q.get('to')===room.id){
   const a=q.get('a'),n=q.get('from'),uid=q.get('v')
@@ -789,17 +807,28 @@ function jump(hash=''){
 const time=()=>new Date().toTimeString().slice(0,5)
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9)
 function add(v){records.push(v);data.visits['v'+room.id]=records=records.slice(-40);save()}
-function pop(title,html){
- form.innerHTML='<h2>'+title+'</h2>'+html+button('close','닫기','link')
+function pop(title,html,name='',bye='닫기'){
+ kind=name
+ form.innerHTML='<h2>'+title+'</h2>'+html+button('close',bye,'link')
  if(!dialog.open)dialog.showModal()
 }
 function create(){
  style=0
- pop('내 방 만들기','<button type="button" data-do="look"><img id="face" width="64" style="vertical-align:middle;image-rendering:pixelated"> 모습 바꾸기 ↻</button><input name="nick" placeholder="내 별명" aria-label="내 별명" maxlength="10" required><button class="gold">이사하기</button>')
+ pop('내 방 만들기','<button type="button" data-do="look"><img id="face" width="64" style="vertical-align:middle;image-rendering:pixelated"> 모습 바꾸기 ↻</button><input name="nick" placeholder="내 별명" aria-label="내 별명" maxlength="10" required><button class="gold">이사하기</button><small id="notice" role="alert"></small>'+(online?button('login','내 방 있어요','link'):''),'create')
  $('#face').src=OfficePixels.face(looks[0])
+}
+const secret=(auto,hint)=>'<input name="pass" type="password" autocomplete="'+auto+'" minlength="6" maxlength="72" placeholder="'+hint+'" aria-label="비밀번호" required>'
+const user='<input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="16" pattern="[A-Za-z0-9]+" title="영문과 숫자 4~16자" placeholder="아이디 (영문·숫자)" aria-label="아이디" required>'
+function protect(first){
+ if(login)return pop('내 방 열쇠','<small>아이디 <b>'+login+'</b><br>비밀번호를 바꾸면 다른 기기에서는 모두 나가져요.</small><input name="user" type="hidden" value="'+login+'">'+secret('new-password','새 비밀번호 (6자 이상)')+'<button class="gold">비밀번호 바꾸기</button><small id="notice" role="alert"></small>'+button('leave','이 기기에서 나가기'),'protect')
+ pop(first?'이사 완료!':'내 방 지키기','<small>다른 폰이나 브라우저에서도 내 방에 들어올래?</small>'+user+secret('new-password','비밀번호 (6자 이상)')+'<button class="gold">내 방 지키기</button><small id="notice" role="alert">이메일을 안 받아서, 잊어버리면 찾아줄 수 없어. 다른 데서 쓰는 비밀번호는 쓰지 마!</small>','protect','나중에 할래')
+}
+function signin(){
+ pop('내 방 들어가기',user+secret('current-password','비밀번호')+'<button class="gold">들어가기</button><small id="notice" role="alert"></small>','login')
 }
 function trick(){
  pop('뭐 하고 갈까?','<input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명"><small>별명과 장난이 방 주인 CCTV에 남아요.</small>'+Object.entries(tricks).map(([k,v])=>button('act:'+k,v[0])).join(''))
+ $('input').value=nick||myNick
 }
 const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:room.look}).toString()
 function share(hash,title,help){
@@ -809,11 +838,20 @@ function share(hash,title,help){
 }
 function play(list,kind){
  $('#log').replaceChildren()
- idle();mode=kind;queue=list.slice();items={};stage=0
+ // 앞서 남은 흔적 위에 이어서 일어난다. 재연할 때는 그 장면이 있기 전 모습에서 시작한다.
+ const before=kind==='live'?items:kind==='replay'?marks(records.slice(0,Math.max(0,records.indexOf(list[0])))):{}
+ last=list
+ idle();mode=kind;queue=list.slice(-8);items=before;stage=0
+ for(const v of list.slice(0,-8)){apply(items,v.a);jot(v)}
  $('#rec').hidden=false
  $('nav').innerHTML=button('stop','그만 보기')
  $('#more').innerHTML=''
  next()
+}
+function jot(v){
+ const line=document.createElement('div')
+ line.textContent=v.time+' '+v.n+' · '+tricks[v.a][2]
+ $('#log').append(line)
 }
 function next(){
  if(!queue.length){
@@ -824,7 +862,7 @@ function next(){
   }else{
    $('#log').hidden=false
    if(mode==='sample')$('#log').prepend('예시 방문 기록')
-   $('nav').innerHTML=button('cctv','다시 보기','gold')+button('stop','내 방으로')
+   $('nav').innerHTML=button(online?'again':'cctv','다시 보기','gold')+button('stop','내 방으로')
   }
   return
  }
@@ -838,10 +876,7 @@ function frame(t){
   phase=(t-start)/(mode==='live'?3200:2900)
   if(phase>.22&&stage===0){stage=1;say(tricks[acting.a][1]);apply(items,acting.a)}
   if(phase>.56&&stage===1){
-   stage=2;say(tricks[acting.a][2])
-   const line=document.createElement('div')
-   line.textContent=acting.time+' '+acting.n+' · '+tricks[acting.a][2]
-   $('#log').append(line)
+   stage=2;say(tricks[acting.a][2]);jot(acting)
   }
   if(phase>=1){next();phase=0}
  }
@@ -850,7 +885,20 @@ function frame(t){
 }
 form.onsubmit=async e=>{
  e.preventDefault()
- if(!$('#face'))return
+ if(kind==='protect'||kind==='login'){
+  if(busy)return
+  busy=true
+  try{
+   await api(kind,{user:form.elements.user.value.trim(),pass:form.elements.pass.value})
+   const r=await api('mine')
+   if(!r.mine)throw Error('쿠키를 허용해 줘!')
+   const text=kind==='login'?'어서 와! 짐은 그대로 있어.':login?'비밀번호 바꿨어!':'이제 어디서든 내 방이야!'
+   dialog.close();history.replaceState(null,'',location.pathname+location.search)
+   await home();say(text)
+  }catch(e){$('#notice').textContent=e.message}finally{busy=false}
+  return
+ }
+ if(kind!=='create')return
  const n=form.elements.nick.value.trim()
  if(!n)return
  if(online){
@@ -859,8 +907,9 @@ form.onsubmit=async e=>{
   try{
    await api('create',{n,look:style})
    if(!(await api('mine')).mine)throw Error('쿠키를 허용해 줘!')
-   dialog.close();jump()
-  }catch(e){$('h2').textContent=e.message}finally{busy=false}
+   dialog.close();history.replaceState(null,'',location.pathname+location.search)
+   await home();if(owner&&!login)protect(true)
+  }catch(e){$('#notice').textContent=e.message}finally{busy=false}
   return
  }
  data.mine={id:uid(),name:n,look:style};save();jump()
@@ -869,6 +918,13 @@ document.addEventListener('click',async e=>{
  const k=e.target.closest('[data-do]')?.dataset.do
  if(!k||busy)return
  if(k==='close')dialog.close()
+ if(k==='key')protect()
+ if(k==='login')signin()
+ if(k==='again')play(last,mode)
+ if(k==='leave'){
+  busy=true
+  try{await api('leave');login=null;dialog.close();jump()}catch(e){$('#notice').textContent=e.message}finally{busy=false}
+ }
  if(k==='create')create()
  if(k==='look')$('#face').src=OfficePixels.face(looks[style=(style+1)%looks.length])
  if(k==='demo')jump('r=demo')
@@ -884,13 +940,14 @@ document.addEventListener('click',async e=>{
  }
  if(k==='trick')trick()
  if(k.startsWith('act:')){
-  const n=form.elements.nick.value.trim()||'몰래 온 친구',a=k.slice(4)
+  const typed=form.elements.nick.value.trim(),n=typed||'몰래 온 친구',a=k.slice(4)
+  remember(typed)
   if(online&&room.id!=='demo'){
    busy=true
    try{await api('visit',{id:room.id,n,a})}
    catch(e){$('h2').textContent=e.message;return}
    finally{busy=false}
-   dialog.close();play([{a,n,time:time()}],'live');return
+   dialog.close();const v={a,n,time:time()};play([v],'live');records.push(v);return
   }
   const v={a,n,uid:uid(),time:time()}
   reply=new URLSearchParams({to:room.id,a,from:n,v:v.uid,t:v.time}).toString()

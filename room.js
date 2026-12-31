@@ -145,10 +145,11 @@ function paint(t,look,action,phase,visitor,items,welcome){
   for(const x of [-7,2])b(92+x*scale,base-2*scale,5*scale,3*scale,'#604051')
   g.drawImage(OfficePixels.body(look),92-12*scale,base-26*scale+Math.round(Math.sin(t*.004)),24*scale,26*scale)
  }
- if(action){let end={rock:110,dog:px+15,poop:46,snack:147,gift:112,clean:60}[action]
+ if(action){let end={rock:110,dog:px+15,poop:136,snack:147,gift:112,clean:60}[action]
  const u=Math.min(1,phase*4,(1-phase)*5)
  person(visitor,Math.round(171+(end-171)*u),Math.round(82-u*6+Math.sin(phase*28)*2))}
- if(items.poop){b(42,99,13,6,'#8c4737');b(45,96,8,5,'#aa5840');r(48,94,3,4,ink);r(46,101,1,2,milk);r(51,101,1,2,milk)}
+ // 똥은 코기에 가리지 않는 오른쪽 빈 바닥에 둔다
+ if(items.poop){b(160,99,15,7,'#8c4737');b(162,95,11,6,'#a5533c');b(165,91,6,6,'#bd6a4a');r(165,101,1,2,milk);r(169,101,1,2,milk)}
  if(items.gift){b(109,94,14,12,'#ec5264');b(108,92,16,5,'#ff8e71');r(115,92,3,13,gold);b(111,89,5,4,gold);b(117,89,5,4,gold)}
  if(items.dog)heart(px+4,65,'#ee3359')
  if(items.snack){b(157,52,20,23,'#67507a');r(158,62,17,2,milk);b(174,52,8,23,milk)}
