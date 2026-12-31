@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>소꾸 · 바다가 보이는 방</title><style>
+@font-face{font-family:pixel;src:url(FONT)}
+*{box-sizing:border-box}body{margin:0;background-color:#fff4d8;background-image:linear-gradient(90deg,#f0b47421 50%,transparent 0),linear-gradient(#f0b47421 50%,transparent 0);background-size:36px 36px;color:#39273a;font:16px pixel,sans-serif;display:grid;place-items:center;min-height:100svh}
+main{background:#fff8e7;overflow:hidden;width:min(100%,470px);position:relative;container-type:inline-size}
+@media(min-width:520px){body{padding:18px 0}main{width:min(48svh,478px);min-width:340px;border:3px solid #45303a;border-radius:26px;box-shadow:0 7px #493045,0 24px 40px #8a492c33}}
+canvas{display:block;image-rendering:pixelated}#view{width:100%}
+figure{position:relative;margin:0}
+h1,p{margin:0}h1{font-size:16cqw;color:#fffdea;line-height:1.3;letter-spacing:-.035em;text-shadow:0 .8cqw #ffc682,0 1.5cqw #5b3641,0 2.2cqw #69495033;-webkit-text-stroke:1.35cqw #493448;paint-order:stroke fill}
+header{position:absolute;top:10.5%;width:100%;text-align:center;pointer-events:none}
+header p{font-size:3.75cqw;margin-top:2.7cqw;color:#294465;text-shadow:0 2px #ffffffaa}
+header.inside h1{font-size:8cqw;margin:5cqw 0;letter-spacing:0}
+button,input{font:inherit;color:inherit;touch-action:manipulation}button{background:none;border:0;cursor:pointer;padding:0}
+button:active{transform:translateY(2px)}
+#light{position:absolute;right:3%;top:2%;background:#fff9eb;border:2px solid;border-radius:50%;width:10cqw;height:10cqw;box-shadow:0 2px;display:grid;place-items:center}
+#light canvas{width:6.7cqw}
+#speak{position:absolute;left:50%;transform:translate(-50%,-100%);top:66%;padding:1.9cqw 3cqw;background:#fffdf2;border:2px solid;border-radius:3cqw;font-size:3.4cqw;white-space:nowrap;box-shadow:0 2px #493045}
+#speak:after{content:'';position:absolute;bottom:-1.4cqw;left:47%;width:2.3cqw;height:2.3cqw;background:#fffdf2;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+#tap{position:absolute;inset:55% 0 0;width:100%}
+footer{border-top:2px solid #553644;padding:5cqw 6cqw 3cqw;text-align:center}
+.primary{width:100%;background:#ffd355;box-shadow:inset 0 1cqw #fff097,inset 0 -1.3cqw #f6ad42,0 1.25cqw #41283a;border:max(2px,.65cqw) solid;border-radius:3.5cqw;font-size:5.2cqw;padding:3.8cqw;display:flex;align-items:center;justify-content:center;gap:2.6cqw}
+.primary canvas{width:7cqw}
+#sub{display:flex;align-items:center;justify-content:center;margin-top:4cqw;gap:4cqw}
+#sub button{font-size:3.6cqw;padding:2.4cqw 0}#sub i{height:3cqw;border-left:2px solid #dac5a3}
+dialog{border:3px solid;border-radius:22px;text-align:center;color:inherit;background:#fff8e7;padding:6cqw;width:min(89vw,360px);box-shadow:0 5px}
+dialog::backdrop{background:#30234580}
+input{border:2px solid;border-radius:10px;width:100%;padding:10px;margin:12px 0}
+#heads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#heads button{border:2px solid #ebd7af;border-radius:12px;display:grid;place-items:center;padding:6px;background:#fff}
+#heads canvas{width:50px}
+#heads .sel{background:#ffe08a;border-color:#402b36}
+dialog button{margin-top:6px}
+#close{margin-top:18px;font-size:14px}
+body.night{background-color:#404671}body.night header p{color:white;text-shadow:0 2px #3d2c58}
+@media(max-width:519px){main{min-height:100svh;display:flex;flex-direction:column;justify-content:center}footer{flex:1;display:flex;flex-direction:column;justify-content:center}}
+</style>
+<main>
+<figure><canvas id="view" width="200" height="304" aria-label="전철이 지나가는 바닷가의 작은 방"></canvas>
+<header><h1>소꾸</h1><p>나만의 작은 픽셀 세상</p></header>
+<button id="light" aria-label="낮과 밤 바꾸기"><canvas width="16" height="16"></canvas></button>
+<button id="tap" aria-label="방 안 친구에게 말 걸기"></button><div id="speak">놀러 올래?</div></figure>
+<footer><button class="primary" id="go"><canvas width="18" height="18"></canvas><span>내 방 만들기</span></button>
+<div id="sub"><button id="visit">우군이네 놀러 가기 ›</button><i></i><button id="own">내 방 있어요</button></div></footer>
+<dialog><form><strong>어떤 모습으로 이사할까?</strong><div id="heads"></div><input maxlength="8" placeholder="내 별명" aria-label="내 별명" required><button class="primary">이대로 이사하기</button><button type="button" id="close">닫기</button></form></dialog>
+</main><script>CODE</script></html>

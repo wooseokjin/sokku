@@ -36,7 +36,9 @@ function enter($id,$only=false){
 }
 function nick($n){return is_string($n)&&trim($n)!==''&&preg_match('/^[^\p{Cc}]{1,10}$/uD',$n);}
 // 모습은 숫자 여섯 개. 부품 수는 maker.js와 같아야 한다(check-server.mjs가 비교).
-const PARTS=[20,20,12,20,20,6];
+const PARTS=[20,20,12,26,26,6];
+// 창밖 동네. 이름은 places.js와 같아야 한다.
+const REGIONS=['sea','city','country','snow'];
 const LOOKS=[[1,0,0,9,1,0],[2,1,1,14,4,0],[11,3,1,7,0,1],[4,4,1,8,15,0],[6,19,1,9,2,0]];
 function look($a){
     if(!is_array($a)||count($a)!==6)return false;
@@ -49,6 +51,7 @@ function shape($v){
     $a=array_map('intval',explode(',',(string)$v));
     return look($a)?$a:(LOOKS[(int)$v]??LOOKS[0]);
 }
+function region($v){if(!in_array($v,REGIONS,true))fail();return $v;}
 function words($t,$min){
     if(!is_string($t)||!preg_match('/^[^\p{Cc}]{'.$min.',60}$/uD',$t)||($min&&trim($t)===''))fail(400,'text');
     return trim($t);
@@ -99,9 +102,14 @@ try{
           CREATE INDEX IF NOT EXISTS notes_room ON notes(id,seq);
           PRAGMA user_version=1');
     }
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()<2){
+        // 예전 방은 모두 바다마을에서 시작한다.
+        try{$db->exec("ALTER TABLE rooms ADD COLUMN region TEXT DEFAULT 'sea'");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
+        $db->exec('PRAGMA user_version=2');
+    }
     if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
-    $mine=run('SELECT id,name,look FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
+    $mine=run('SELECT id,name,look,region FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
     if($mine)$mine['look']=shape($mine['look']);
     $login=$mine?run('SELECT login FROM accounts WHERE id=?',[$mine['id']])->fetchColumn():false;
     if($op==='mine'){
@@ -177,12 +185,12 @@ try{
     }
     if($op==='wear'){
         if(!$mine||!nick($n)||!look($p['look']??null))fail();
-        run('UPDATE rooms SET name=?,look=? WHERE id=?',[$n,implode(',',$p['look']),$mine['id']]);
+        run('UPDATE rooms SET name=?,look=?,region=? WHERE id=?',[$n,implode(',',$p['look']),region($p['region']??$mine['region']),$mine['id']]);
         out(['ok'=>true]);
     }
     if($op==='visit'||$op==='view'||$op==='note'){
         if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))fail();
-        $room=run('SELECT id,name,look FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
+        $room=run('SELECT id,name,look,region FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
         if(!$room)fail(404);
         $room['look']=shape($room['look']);
         // 방문객에게는 남은 흔적만 준다. 누가 언제 했는지는 주인의 CCTV에만 있다.
@@ -191,12 +199,13 @@ try{
         elseif(!in_array($p['a']??'', ['rock','dog','snack','poop','gift','clean'],true))fail();
     }elseif($op!=='create'||!look($p['look']??null))fail();
     if(!nick($n))fail();
+    if($op==='create')$region=region($p['region']??'sea');
     limit($op.$_SERVER['REMOTE_ADDR'],['create'=>30,'visit'=>60,'note'=>10][$op],$op==='create'?3600:60);
     $db->beginTransaction();
     if($op==='create'){
         $id=bin2hex(random_bytes(16));
         $token=bin2hex(random_bytes(32));
-        run('INSERT INTO rooms VALUES(?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look'])]);
+        run('INSERT INTO rooms(id,owner,name,look,region) VALUES(?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region]);
         $db->commit();
         cookie($token);
         out(['id'=>$id]);

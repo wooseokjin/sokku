@@ -24,7 +24,7 @@ function book(){
 }
 // 놀러 온 사람의 이름과 모습. 장난과 방명록이 같이 쓴다.
 function who(){
- return '<div class="who"><button type="button" data-do="mask"'+(hasMine?' disabled':'')+' aria-label="내 모습 바꾸기"><img alt="" src="'+portrait(hasMine&&myLook||guestLook)+'"></button><input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명" value="'+html(nick||myNick)+'"></div>'
+ return '<div class="who"><button type="button" class="face" data-do="mask"'+(hasMine?' disabled':'')+' aria-label="내 모습 바꾸기"><img alt="" src="'+portrait(mask())+'"></button><input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명" value="'+html(nick||myNick)+'"></div>'
 }
 async function post(){
  const typed=form.elements.nick.value.trim(),n=typed||'몰래 온 친구',t=form.elements.text.value.trim().replace(/\s+/g,' ')
@@ -39,7 +39,7 @@ async function post(){
   if(room.id!=='demo'){(data.notes=data.notes||{})[room.id]=notes;save()}
  }
  words='';dialog.close()
- const v={a:'note',n,look:hasMine&&myLook||guestLook,time:time()};play([v],'live');records.push(v)
+ const v={a:'note',n,look:mask(),time:time()};play([v],'live');records.push(v)
 }
 function answer(seq){
  const v=notes.find(v=>v.seq===seq);if(!v)return

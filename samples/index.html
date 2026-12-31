@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>소꾸 · 네 개의 작은 방</title>
+<style>
+@font-face{font-family:dot;src:url(dot.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#261f39;color:#fff5e2;font:15px dot,sans-serif;text-align:center}
+header{padding:24px 10px 14px}header b{font-size:21px;color:#ffe295}header p{margin:8px;color:#d8cced;font:14px sans-serif}
+main{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1700px;margin:auto;padding:16px}
+article{min-width:0}section{container-type:inline-size;overflow:hidden;border-radius:24px;background:radial-gradient(#ffffff55 1px,transparent 1.4px) 0 0/17px 17px,linear-gradient(var(--sky),var(--low));color:var(--ink);padding-bottom:18px}
+h1{margin:0;padding-top:6cqw;font-size:11cqw;color:#fff8da;text-shadow:0 4px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),0 -3px var(--ink),0 7px var(--accent)}
+h1:before,h1:after{content:"✦";font:6cqw sans-serif;margin:0 4cqw;color:#ffe67e;vertical-align:middle;text-shadow:0 2px var(--ink)}
+p{margin:3cqw auto 1cqw;font-size:3.6cqw}
+canvas{display:block;width:100%;image-rendering:pixelated;cursor:pointer}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{border:0;background:none;padding:10px}
+.big{background:var(--accent);color:var(--ink);font-size:5.1cqw;border:3px solid var(--ink);border-radius:18px;width:72%;padding:3.4cqw 0;box-shadow:inset 0 4px #ffffff90,inset 0 -5px #8f2d472c,0 5px var(--ink)}
+button:active{transform:translateY(2px)}
+aside{margin-top:12px;font-size:3.6cqw}
+nav{display:flex;justify-content:space-around;background:#fff9ebbb;margin:4px 4%;border-radius:16px;padding:4px}
+nav button{flex:1;border-radius:12px;font-size:3.5cqw;padding:9px 0}button.on{background:var(--ink);color:white}
+footer{margin-top:14px;line-height:1.7;font-size:13px;word-break:keep-all}footer a{font-size:18px;color:#ffe395}footer small{display:block;font:14px/1.6 sans-serif;color:#e1d8f4}
+@media(max-width:1180px){main{grid-template-columns:repeat(2,1fr);max-width:850px}}
+@media(max-width:650px){main{grid-template-columns:1fr;max-width:445px;gap:32px;padding:8px}header{padding-top:16px}}
+.single header{display:none}.single main{display:block;max-width:430px;padding:0}.single section{border-radius:0;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center}.single nav{width:90%}.single footer{padding-bottom:25px}
+</style><header><b>SOKKU　✦　소꾸 방 구경</b><p>방을 톡 눌러 봐!　·　아래 방 이름을 누르면 크게 열려요</p></header><main></main><script src="art.js"></script></html>

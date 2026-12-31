@@ -1,0 +1,29 @@
+#wide,#objects{display:none}
+@media(min-width:720px) and (min-aspect-ratio:1/1){
+:root{--s:min(100svh / 354,100vw / 200)}
+body{padding:0;display:block;background:#f2ae70}
+main{min-width:0;width:100%;height:100svh;border:0;box-shadow:none;border-radius:0;overflow:hidden;background:#f2ae70}
+#wide{display:block;position:absolute;top:0;left:50%;width:calc(1000 * var(--s));height:100%;transform:translateX(-50%)}
+figure{margin:auto;width:calc(200 * var(--s));height:calc(304 * var(--s));container-type:inline-size}
+#view{height:100%}
+header{top:10%}
+#light{position:fixed;right:22px;top:20px;width:48px;height:48px;z-index:4;box-shadow:0 4px #382341}
+#light canvas{width:29px}
+#speak{font-size:clamp(13px,3.4cqw,19px)}
+footer{position:absolute;bottom:calc(12 * var(--s));left:50%;transform:translateX(-50%);padding:0;display:flex;align-items:center;gap:16px;background:none;border:none;z-index:3}
+#go{position:relative;width:clamp(225px,32svh,320px);height:clamp(54px,8.1svh,86px);font-size:clamp(19px,2.5svh,28px);border-radius:16px;border:3px solid #41283a;padding:0;gap:14px;box-shadow:inset 0 5px #fff097,inset 0 -6px #f6ad42,0 6px #41283a}
+#go canvas{width:1.45em}
+#sub{margin:0}
+#sub i{display:none}
+#sub button{position:absolute;top:50%;transform:translateY(-44%);white-space:nowrap;background:#fff9e8;border:2px solid;border-radius:14px;font-size:clamp(13px,1.8svh,18px);padding:13px 20px;box-shadow:0 4px #41283a}
+#visit{right:calc(100% + 7px)}
+#own{left:100%}
+footer{gap:0}
+#own{margin-left:14px}
+#sub button:hover,#go:hover,#light:hover{filter:brightness(1.06)}
+dialog{padding:24px;max-height:90svh;overflow:auto}
+dialog .primary{padding:13px 0;border-radius:12px;border-width:2px;box-shadow:0 4px #41283a;font-size:18px}
+#objects{display:block;position:absolute;left:50%;top:0}
+#objects button{position:absolute;background:none;outline-offset:3px;border-radius:14px}
+#objects button:hover:after{content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff9e8;border-radius:10px;border:2px solid;white-space:nowrap;padding:6px 9px;box-shadow:0 3px}
+}

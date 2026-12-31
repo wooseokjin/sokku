@@ -19,9 +19,10 @@
 
 ## 먼저 구경하기
 
-[첫 화면](phone.png) · [CCTV](cctv.png) · [PC](preview.png) · [오프라인 체험](sokku.html)
+[첫 화면](checks/2-day.png) · [첫 이사](checks/5-maker.png) · [밤](checks/4-night.png) · [CCTV](checks/10-cctv.png) · [PC](checks/w1280-mine.png) · [오프라인 체험](sokku.html)
 
-- 첫 방문엔 토끼가 먼저 입주해 있다. 머리·염색·표정·옷·소품·피부와 별명을 정하면 내 미니미가 등장하고 꾸미기에서 다시 바꾼다. 놀러 온 친구도 자기 모습으로 온다. 친구는 초대 주소에서 장난치기와 나도 내 방 만들기를 본다.
+- 화면은 리라의 samples/coast(방)와 samples/move-in(동네·코디)이 원본이다. 창밖은 바다·도시·시골·설산, 시간대는 기기 시각으로 자동.
+- 첫 방문엔 미니미가 먼저 입주해 있다. 머리·염색·표정·옷·소품·피부와 별명을 정하면 내 미니미가 등장하고 꾸미기에서 다시 바꾼다. 놀러 온 친구도 자기 모습으로 온다. 친구는 초대 주소에서 장난치기와 나도 내 방 만들기를 본다.
 - 반려돌 상담, 코기 쓰다듬기, 냉장고 털기, 선물, 똥, 청소까지 6종. 대표 문구는 “반려돌 무응답으로 귀가.”
 - 방명록은 한 줄 포스트잇이다. 벽에 붙고, 주인이 답글을 달거나 뗀다. 쓴 사람도 같은 브라우저에서 답글을 확인하고 뗄 수 있다.
 - **웹에서는 답장 링크가 필요 없다.** 서버가 행동을 저장한다. CCTV는 픽셀 재연이며 카메라를 쓰지 않는다. 최근 40건을 저장하고 새로 온 것만 재생한다. 없으면 최근 네 장면. 다음 친구에게는 흔적만 보인다. 빈 방은 예시로 표시된다. 파일을 직접 연 오프라인 시안에서만 답장 링크를 쓴다.
@@ -38,12 +39,12 @@
 
 | 영역 | 원본과 주의점 |
 |---|---|
-| 화면 | index.html의 CSS·구조, room.js의 캔버스, app.js의 동작·API |
-| 미니미와 방명록 | maker.js는 부품 목록과 꾸미기 창, book.js는 방명록. 부품 수는 public/api.php의 PARTS와 같아야 한다 |
-| 그림 | office-pixels.js와 desk-pals.js는 이 폴더의 독립 사본 |
+| 화면 | index.html의 CSS·구조, room.js의 방 그림과 시간대, places.js의 창밖 동네, app.js의 동작·API |
+| 미니미와 방명록 | maker.js는 부품 목록과 꾸미기 화면, closet.js는 추천 코디와 새 옷·소품, book.js는 방명록. 부품 수는 public/api.php의 PARTS와, 동네 이름은 REGIONS와 같아야 한다 |
+| 그림 | office-pixels.js, desk-pals.js, buddies.js는 이 폴더의 독립 사본 |
 | 서버 | public/api.php는 직접 관리하는 원본. public 폴더를 통째로 비우지 않는다 |
 | 빌드 | node build.mjs가 sokku.html과 public/index.html을 덮어쓴다 |
-| 화면 검사 | node check.mjs는 빌드 후 phone.png, cctv.png, preview.png를 갱신한다 |
+| 화면 검사 | node check.mjs는 빌드 후 checks/ 캡처를 갱신한다. 시간대 경계, 동네, 320~1280px 폭을 함께 본다 |
 | 서버 검사 | node check-server.mjs는 현재 public 산출물로 Chrome 두 환경과 로컬 PHP CGI·SQLite를 검사한다. 실제 인터넷 통신 검사는 아니다 |
 
 테스트에는 설치된 Chrome, 인접 shine-office의 playwright-core, 서버 검사에는 C:\php\php-cgi.exe와 pdo_sqlite가 필요하다. BG05에서 두 검사 통과. 문서 검토만 할 때는 캡처를 재생성할 필요가 없다.

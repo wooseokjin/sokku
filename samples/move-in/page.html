@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>소꾸 · 첫 이사</title><style>
+@font-face{font-family:dot;src:url(FONT)}
+*{box-sizing:border-box}body{background:#ffefd5;background-image:linear-gradient(90deg,#f0b47421 50%,transparent 0),linear-gradient(#f0b47421 50%,transparent 0);background-size:36px 36px;margin:0;display:grid;min-height:100svh;place-items:center;color:#39273a;font:15px dot,sans-serif}
+main{background:#fffaec;width:min(100vw,420px);container-type:inline-size;overflow:hidden}
+@media(min-width:500px){body{padding:16px 0}main{border:3px solid;border-radius:22px;box-shadow:0 5px #39273a,0 20px 28px #79462c33}}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;padding:0;background:none;border:none}button:active{transform:translateY(2px)}
+canvas{display:block;image-rendering:pixelated;width:100%}
+figure{position:relative;margin:0;height:116cqw;overflow:hidden;border-bottom:2px solid}
+figure canvas#view{position:absolute;bottom:-11cqw}
+header{position:absolute;top:2.6cqw;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center}
+header strong,#light{background:#fffaec;border:2px solid;box-shadow:0 2px;border-radius:12px;padding:1.5cqw 3cqw;font-size:4cqw}
+#light{padding:1.7cqw;border-radius:50%;width:10cqw}
+section{padding:3.2cqw 4cqw 4cqw}
+#places,nav{display:flex;gap:1.4cqw}
+#places button{flex:1;border:1.8px solid #dac9ad;border-radius:11px;display:flex;gap:1cqw;align-items:center;justify-content:center;background:#fff;font-size:3.6cqw;padding:2cqw 0}
+#places canvas{width:6cqw}
+#places button.on{background:#ffda69;border-color:currentColor;box-shadow:0 2px}
+.line{margin:3.6cqw 0 2.4cqw;display:flex;align-items:center;justify-content:space-between}
+.line span{color:#ad5743;font-size:3.4cqw}.line button{padding:1.4cqw 2cqw;border:1.5px solid;border-radius:8px;background:#fff;font-size:3.4cqw}
+nav button{font-size:3.4cqw;padding:1.8cqw 0;flex:1;border-radius:7px;background:#f6e7ce}
+nav .on{background:#3d2a3b;color:white}
+#shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:1.35cqw;margin:2.6cqw 0;max-height:32cqw;overflow:auto;scrollbar-width:thin;scrollbar-color:#c69068 transparent}
+#shelf button{height:15cqw;border:1.5px solid #e5d4b9;background:#fffdf8;border-radius:10px;position:relative;display:grid;place-items:center}
+#shelf .on{border:2px solid #614035;background:#ffe996}
+#shelf .on:after{content:"✓";position:absolute;bottom:0;right:0;color:white;background:#38283b;border-radius:6px;font:700 11px sans-serif;padding:1px 3px}
+#shelf canvas{width:auto;height:13.5cqw}
+form{display:flex;gap:2cqw;margin-top:3cqw}
+input,.go{min-width:0;border:2px solid;border-radius:12px;padding:3.1cqw;font-size:max(16px,4cqw)}
+input{width:48%;background:white}
+.go{flex:1;background:#ffd354;box-shadow:0 3px #39273a,inset 0 3px #fff298,inset 0 -4px #ffb43d}
+#end{display:none;text-align:center;line-height:2}#end button{width:100%}
+.done #end{display:block}.done #editor{display:none}.done figure{height:152cqw}.done #view{bottom:0}
+@media(max-height:730px) and (max-width:499px){figure{height:98cqw}.line{margin:2cqw 0}}
+</style>
+<main>
+<figure><canvas id="view" width="200" height="304"></canvas><header><strong>소꾸 · 첫 이사</strong><button id="light" aria-label="낮밤 바꾸기"><canvas width="16" height="16"></canvas></button></header></figure>
+<section id="editor">
+<div id="places"></div>
+<div class="line"><b>내 미니미　<span id="label"></span></b><button id="dice">↻ 랜덤 코디</button></div>
+<nav></nav><div id="shelf"></div>
+<form><input placeholder="내 별명" aria-label="내 별명" maxlength="8" required><button class="go">이사하기 ▶</button></form>
+</section>
+<section id="end"><div></div><button class="go">다시 꾸미기</button></section>
+</main><script>CODE</script></html>
+
