@@ -1,8 +1,8 @@
-# 방긋 BG01 서버판
+# 소꾸 BG01 서버판
 
-업로드는 public 안의 index.html과 api.php만 같은 HTTPS 경로 /banggeut/ 에 넣는다. 기존 단일 파일은 파일로 열 때만 오프라인 시안이며 예전 방은 이관하지 않는다. 앱 변경 후 node build.mjs로 HTML 재생성. public/api.php는 서버 원본이라 public을 지우지 않는다.
+업로드는 public 안의 index.html과 api.php만 같은 HTTPS 경로 /sokku/ 에 넣는다. 기존 단일 파일은 파일로 열 때만 오프라인 시안이며 예전 방은 이관하지 않는다. 앱 변경 후 node build.mjs로 HTML 재생성. public/api.php는 서버 원본이라 public을 지우지 않는다.
 
-PHP 7.3 이상과 PDO_SQLite 필요. DOCUMENT_ROOT 한 단계 위에 banggeut-private/rooms.sqlite를 자동 생성하므로 PHP가 쓸 수 있어야 한다. 권한이 없으면 웹루트 밖 같은 위치에 호스팅 관리자가 폴더를 먼저 만들어야 한다. DB를 공개 경로로 옮기지 않는다. /banggeut/ 주소로 접속해 방을 만든 뒤 별도 브라우저에서 초대 링크로 방문한다. 주인은 처음 브라우저에서 CCTV를 누른다.
+PHP 7.3 이상과 PDO_SQLite 필요. DOCUMENT_ROOT 한 단계 위에 banggeut-private/rooms.sqlite를 자동 생성하므로 PHP가 쓸 수 있어야 한다. 권한이 없으면 웹루트 밖 같은 위치에 호스팅 관리자가 폴더를 먼저 만들어야 한다. DB를 공개 경로로 옮기지 않는다. /sokku/ 주소로 접속해 방을 만든 뒤 별도 브라우저에서 초대 링크로 방문한다. 주인은 처음 브라우저에서 CCTV를 누른다.
 
 가입 없이 주인 쿠키 1년. 쿠키 삭제·만료 시 복구 불가. 초대 링크 소지자는 별명과 모습을 보고 장난을 남길 수 있다. 방문 별명은 자칭이며 서버가 한국 시각과 행동을 방당 최근 40건까지 저장한다. 날짜 제한 없이 재생하며 빈 방에는 예시가 나온다. 방 자동 만료·삭제는 아직 없다. 공개 전 보관 및 삭제 정책 마련 필요.
 검사 node check-server.mjs는 Chrome 두 컨텍스트와 PHP CGI 및 실제 SQLite 사용. 로컬 DB는 git 제외.
@@ -11,9 +11,9 @@ PHP 7.3 이상과 PDO_SQLite 필요. DOCUMENT_ROOT 한 단계 위에 banggeut-pr
 방명록 한 줄, 방 주인 댓글, 재방문 확인, 동의한 이용자 웹 푸시. 그림일기와 테마도 추후 검토.
 
 ## 이전 오프라인 기록
-# 방긋 · 나만의 작은 픽셀 세상
+# 소꾸 · 나만의 작은 픽셀 세상
 
-독립 시안. banggeut.html을 바로 열거나 정적 웹 서버에 그 파일 하나만 올린다. 원본 수정 후 이 폴더에서 node build.mjs로 재생성. node check.mjs는 인접 회사 프로젝트의 Playwright와 로컬 Chrome 사용.
+독립 시안. sokku.html을 바로 열거나 정적 웹 서버에 그 파일 하나만 올린다. 원본 수정 후 이 폴더에서 node build.mjs로 재생성. node check.mjs는 인접 회사 프로젝트의 Playwright와 로컬 Chrome 사용.
 
 - 별명과 모습 선택 → 내 방 만들기 완료 → 친구 초대. 혼자서는 친구 시점으로 놀기 → 장난 → 내 방으로 → 어젯밤 CCTV.
 - 친구는 초대 링크 → 장난치기 → 답장 링크 복사 후 직접 전달. 주인은 방을 만든 브라우저에서 답장을 열기. 실제 카메라 없이 픽셀로 재연. 최근 40건을 로컬에 저장하고 최근 4건 재생. 비어 있으면 예시. 날짜 제한 없음.

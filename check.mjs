@@ -8,7 +8,7 @@ p.setDefaultTimeout(2200)
 p.on('pageerror',e=>console.error(e.message))
 return p}
 const p=await page(390),q=await page(320)
-await p.goto(new URL('banggeut.html',import.meta.url).href)
+await p.goto(new URL('sokku.html',import.meta.url).href)
 await p.waitForTimeout(400)
 await p.screenshot({path:'phone.png'})
 const click=(p,k)=>p.click('[data-do="'+k+'"]')

@@ -62,7 +62,7 @@ function render(remote){
  owner=!guest&&!!data.mine
  records=data.visits['v'+room.id]||[]
  idle()
- $('h1').textContent=guest||owner?room.name+'의 방':'방긋'
+ $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
  $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?'나만의 작은 픽셀 세상':'나만의 작은 픽셀 세상'
  say(owner?(records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
  $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'):button('create','내 방 만들기','gold')
