@@ -2,6 +2,7 @@
 ## 지금 작업 중
 없음
 ## 인계
+Claude(클로디) BG08 · 2026-12-31 · 우군이 wootopia.kr/sokku/에 올렸고 api.php가 503. 업로드와 PHP 실행은 정상, DB 여는 단계에서 막힘(비공개 폴더 권한 추정). 원인을 F1·F2·S1·S2 번호로 화면에 표시하도록 public/api.php, app.js 수정 후 재빌드. DB 파일은 만들 때 600. 다음은 우군이 서버에 banggeut-private 폴더를 만들고 권한을 준 뒤 확인.
 Claude(클로디) BG07 · 2026-12-31 · 우군 확정 순서(가입 없이 방 만들기 → 원하면 아이디·비밀번호로 지키기)로 서버 기능 4개. ① 친구가 남긴 흔적이 다음 친구에게도 보임(이름·시각은 주인만), 청소하면 똥과 냉장고가 정리됨 ② 내 방 지키기·내 방 있어요·비밀번호 바꾸기·이 기기에서 나가기. 이메일 없음, 분실 복구 없음 ③ 방문 별명 기억 ④ 새로 온 것만 CCTV(숫자 배지, 마지막 8장면 재연, 나머지는 글). 변경: public/api.php, app.js, index.html CSS 두 줄, room.js는 똥 자리와 그 방문객 위치만(코기에 가려 안 보였음), check-server.mjs 새로 씀(임시 DB 사용, 로컬 DB를 건드리지 않음), sokku.html·public/index.html, 캡처, README·START-HERE. DB는 표 3개(accounts, sessions, seen)가 자동으로 추가되고 기존 방과 쿠키는 그대로 열림. 확인: check.mjs, check-server.mjs(Linux php-cgi 8.3), 이전 api.php로 만든 방이 새 api.php에서 열림. 미확인: Windows에서 새 check-server.mjs, 카페24 PHP 7.3·PDO_SQLite·쓰기 권한, 실기기와 카톡 안 브라우저. 남은 디자인 후보(리라): 토끼 등 귀여운 미니미 고르기, 주인·방문객 크기 통일(CCTV 때 주인이 작아짐), 폰에서 방 크게, 장난 창에 도트 그림, 320px에서 장난 창 닫기 잘림.
 회사 Codex BG06 · 2026-12-31 · [공통 인계](START-HERE.md) 작성, AGENTS.md·CLAUDE.md·README.md에서 연결. 문서 로컬 링크와 Git 상태 확인. 코드 변경 및 검사 재실행 없음. BG05·06 로컬 미커밋, 카페24 미확인. 다음 작업자는 공통 인계와 실제 변경을 대조하고 우군의 다음 요청 확인.
 회사 Codex BG05 · app/sokku 첫 화면 토끼, 코기, 배경과 미니미 조정. room.js, index.html, app.js, sokku.html, public/index.html, 캡처 3장. node check.mjs 및 node check-server.mjs 통과. 카페24 미검증, 미배포. 다음은 public 두 파일 업로드 후 운영 방 생성 확인.

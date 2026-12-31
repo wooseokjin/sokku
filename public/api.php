@@ -50,10 +50,14 @@ $id=$p['id']??'';
 $token=$_COOKIE['bg_owner']??'';
 if(!is_string($token))fail();
 try{
+    // 준비가 덜 된 서버는 번호로 알려 준다. S1 PDO_SQLite 없음, F1 비공개 폴더 없음, F2 폴더에 쓸 수 없음, S2 DB 오류. 경로는 내보내지 않는다.
+    if(!in_array('sqlite',PDO::getAvailableDrivers(),true))fail(503,'S1');
     $root=realpath($_SERVER['DOCUMENT_ROOT']);
-    if(!$root || dirname($root)===$root)fail(503);
+    if(!$root || dirname($root)===$root)fail(503,'F1');
     $dir=dirname($root).'/banggeut-private';
-    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))fail(503);
+    if(!is_dir($dir)&&!@mkdir($dir,0700)&&!is_dir($dir))fail(503,'F1');
+    if(!is_writable($dir))fail(503,'F2');
+    $new=!is_file($dir.'/rooms.sqlite');
     $db=new PDO('sqlite:'.$dir.'/rooms.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
     $db->exec('PRAGMA busy_timeout=4000;
       CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,owner TEXT UNIQUE,name TEXT,look INTEGER);
@@ -63,6 +67,7 @@ try{
       CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,login TEXT UNIQUE,pass TEXT);
       CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,id TEXT,expiry INTEGER);
       CREATE TABLE IF NOT EXISTS seen(id TEXT PRIMARY KEY,seq INTEGER)');
+    if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
     $mine=run('SELECT id,name,look FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
     $login=$mine?run('SELECT login FROM accounts WHERE id=?',[$mine['id']])->fetchColumn():false;
@@ -147,4 +152,4 @@ try{
     run('DELETE FROM visits WHERE id=? AND seq NOT IN (SELECT seq FROM visits WHERE id=? ORDER BY seq DESC LIMIT 40)',[$id,$id]);
     $db->commit();
     out(['ok'=>true]);
-}catch(Throwable $e){fail(503);}
+}catch(Throwable $e){error_log('sokku: '.$e->getMessage());fail(503,'S2');}

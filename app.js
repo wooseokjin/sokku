@@ -36,7 +36,10 @@ const fresh=()=>online?records.filter(v=>v.seq>seen):[]
 const problems={taken:'누가 먼저 쓰는 아이디야. 다른 걸로!',user:'아이디는 영문 소문자랑 숫자 4~16자야.',pass:'비밀번호는 6자 이상, 아이디랑 다르게!',login:'아이디나 비밀번호가 달라.',unsafe:'지금 있는 방부터 지켜 줘!'}
 async function api(op,args={}){
  const res=await fetch('api.php',{method:'POST',headers:{'X-Banggeut':'1','Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(10000)})
- if(!res.ok)throw Error(problems[(await res.json().catch(()=>({}))).code]||(res.status===429?'잠깐 쉬고 다시 와 줘!':res.status===404?'찾을 수 없는 방이에요.':'서버 연결 실패. 다시 시도해 줘!'))
+ if(!res.ok){
+  const {code=''}=await res.json().catch(()=>({}))
+  throw Error(problems[code]||(/^[FS]\d$/.test(code)?'서버 준비가 덜 됐어. ('+code+')':res.status===429?'잠깐 쉬고 다시 와 줘!':res.status===404?'찾을 수 없는 방이에요.':'서버 연결 실패. 다시 시도해 줘!'))
+ }
  return res.json()
 }
 async function home(replay=false){
