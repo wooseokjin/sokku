@@ -1,11 +1,11 @@
-const looks=[[1,0,0,9,1,0],[2,1,1,14,4,0],[11,3,1,7,0,1],[4,4,1,8,15,0],[6,19,1,9,2,0]]
 const tricks={
  rock:['반려돌에게 말 걸기','반려돌에게 고민 상담을 요청함.','반려돌 무응답으로 귀가.'],
  dog:['코기 쓰다듬기','코기랑 눈이 마주침.','주인보다 방문객을 더 반김.'],
  snack:['냉장고 털기','냉장고 개방.','내일 아침에 먹으려던 푸딩 소실.'],
  gift:['선물 놓고 가기','집들이 선물을 슬쩍 놓고 감.','휴지 30롤. 복층이 됐다.'],
  poop:['똥 싸고 가기','화장실 위치를 물어봄.','대답을 기다리지 못함.'],
- clean:['몰래 청소하기','바닥 청소를 시작함.','반려돌까지 닦고 감.']
+ clean:['몰래 청소하기','바닥 청소를 시작함.','반려돌까지 닦고 감.'],
+ note:['방명록 쓰기','벽 앞에서 한참 고민함.','포스트잇 붙이고 도망.']
 }
 const key='banggeut.preview.1'
 let data={visits:{}},preview=false
@@ -13,7 +13,7 @@ try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{preview=true}}
 const demo={id:'demo',name:'우군',look:0}
 const samples=['snack','poop','clean','rock'].map((a,i)=>({a,n:['야식요정','옆집친구','청소왕','돌돌이'][i],time:'23:'+['12','14','15','18'][i]}))
-let owner,guest,room,records,items={},acting=null,start=0,queue=[],mode='',reply='',restore,stage=0,style=0
+let owner,guest,room,records,items={},acting=null,start=0,queue=[],mode='',reply='',restore,stage=0
 const dialog=$('dialog'),form=$('form')
 const nameOK=n=>typeof n==='string'&&n.trim()&&n.length<=10
 const button=(a,label,c='')=>'<button type="button" class="'+c+'" data-do="'+a+'">'+label+'</button>'
@@ -29,7 +29,7 @@ const online=location.protocol!=='file:'
 let busy=false,epoch=0,hasMine=false,seen=0,login=null,last=null,kind=''
 // 방문 별명은 이 기기에만 기억한다. 내 방이 있으면 내 별명을 먼저 써 둔다.
 const nickKey='banggeut.nick.1'
-let nick='',myNick=''
+let nick='',myNick='',myLook=null
 try{nick=localStorage.getItem(nickKey)||''}catch{}
 function remember(n){nick=n;try{n?localStorage.setItem(nickKey,n):localStorage.removeItem(nickKey)}catch{}}
 const fresh=()=>online?records.filter(v=>v.seq>seen):[]
@@ -54,7 +54,8 @@ async function home(replay=false){
    data.mine=result.mine||null
    hasMine=!!result.hasMine||!!data.mine
    if(data.mine){data.visits['v'+data.mine.id]=result.records;seen=result.seen;login=result.login}
-   if(result.room){data.visits['v'+result.room.id]=result.marks.map(a=>({a}));myNick=result.nick}
+   if(result.room){data.visits['v'+result.room.id]=result.marks.map(a=>({a}));myNick=result.nick;myLook=result.look}
+   notes=result.notes||[];seenNote=result.seenNote||0
    render(result.room)
    if(replay===true&&owner){
     // 새로 온 것만 튼다. 많으면 마지막 여덟 장면만 재연하고 나머지는 글로 적는다. 새것이 없으면 최근 네 장면.
@@ -72,19 +73,20 @@ async function home(replay=false){
 function render(remote){
  if(dialog.open)dialog.close()
  const q=new URLSearchParams(location.hash.slice(1))
- const id=q.get('r'),name=q.get('n'),look=Number(q.get('l'))
- const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looks[look]
+ const id=q.get('r'),name=q.get('n'),l=q.get('l')||'',look=/^\d$/.test(l)?looks[l]:l.split('.').map(Number)
+ const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looksOK(look)
  guest=!!remote||!!valid||id==='demo'
  room=remote||(valid?{id,name,look}:guest?demo:data.mine||demo)
  owner=!guest&&!!data.mine
+ if(!live())notes=room.id==='demo'?(guest?demoNotes:[]):(data.notes||{})[room.id]||[]
  records=data.visits['v'+room.id]||[]
  idle()
  $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
  $('h1').classList.toggle('welcome',!guest&&!owner)
  $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?'나만의 작은 픽셀 세상':'나만의 작은 픽셀 세상'
- say(owner?(fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
- $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'+(fresh().length?' <b class="new">'+fresh().length+'</b>':'')):button('create','내 방 만들기','gold')
- $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점으로 놀기','link')+(online?button('key',login?'내 방 열쇠':'내 방 지키기','link'):''):button('demo','우군이네 놀러 가기 →','link')+(online?button('login','내 방 있어요','link'):'')
+ say(owner?(freshNotes()?'벽에 뭐가 붙었어!':fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?(newReplies()?'주인이 답글 달았어!':'주인 없을 때가 제일 재밌어.'):'내가 먼저 이사 와 있었어!')
+ buttons()
+ $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점','link')+button('wear','꾸미기','link')+(online?button('key',login?'내 방 열쇠':'내 방 지키기','link'):''):button('demo','우군이네 놀러 가기 →','link')+(online?button('login','내 방 있어요','link'):'')
  if(online)return
  if(owner&&q.get('to')===room.id){
   const a=q.get('a'),n=q.get('from'),uid=q.get('v')
@@ -94,6 +96,11 @@ function render(remote){
   }
  }else if(q.has('to'))say('방을 만든 브라우저에서 열어 줘!')
  if(preview)say('저장 차단 · 이 탭에서만 놀 수 있어요.')
+}
+const badge=n=>n?' <b class="new">'+n+'</b>':''
+function buttons(){
+ if(acting||mode==='replay'&&!$('#log').hidden)return
+ $('nav').innerHTML=guest?button('trick','장난치기','gold')+button('book','방명록'+badge(newReplies())):owner?button('invite','친구 초대','gold')+button('book','방명록'+badge(freshNotes()))+button('cctv','CCTV'+badge(fresh().length)):button('create','내 방 만들기','gold')
 }
 function jump(hash=''){
  history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))
@@ -108,9 +115,8 @@ function pop(title,html,name='',bye='닫기'){
  if(!dialog.open)dialog.showModal()
 }
 function create(){
- style=0
- pop('내 방 만들기','<button type="button" data-do="look"><img id="face" width="64" style="vertical-align:middle;image-rendering:pixelated"> 모습 바꾸기 ↻</button><input name="nick" placeholder="내 별명" aria-label="내 별명" maxlength="10" required><button class="gold">이사하기</button><small id="notice" role="alert"></small>'+(online?button('login','내 방 있어요','link'):''),'create')
- $('#face').src=OfficePixels.face(looks[0])
+ maker('내 방 만들기','create',guestLook,'<input name="nick" placeholder="내 별명" aria-label="내 별명" maxlength="10" required><button class="gold">이사하기</button><small id="notice" role="alert"></small>'+(online?button('login','내 방 있어요','link'):''))
+ form.elements.nick.value=nick
 }
 const secret=(auto,hint)=>'<input name="pass" type="password" autocomplete="'+auto+'" minlength="6" maxlength="72" placeholder="'+hint+'" aria-label="비밀번호" required>'
 const user='<input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="16" pattern="[A-Za-z0-9]+" title="영문과 숫자 4~16자" placeholder="아이디 (영문·숫자)" aria-label="아이디" required>'
@@ -122,10 +128,9 @@ function signin(){
  pop('내 방 들어가기',user+secret('current-password','비밀번호')+'<button class="gold">들어가기</button><small id="notice" role="alert"></small>','login')
 }
 function trick(){
- pop('뭐 하고 갈까?','<input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명"><small>별명과 장난이 방 주인 CCTV에 남아요.</small>'+Object.entries(tricks).map(([k,v])=>button('act:'+k,v[0])).join(''))
- $('input').value=nick||myNick
+ pop('뭐 하고 갈까?',who()+'<small>별명과 장난이 방 주인 CCTV에 남아요.</small>'+Object.entries(tricks).filter(([k])=>k!=='note').map(([k,v])=>button('act:'+k,v[0])).join(''))
 }
-const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:room.look}).toString()
+const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.')}).toString()
 function share(hash,title,help){
  pop(title,'<small>'+help+'</small><input readonly aria-label="링크">'+button('copy','링크 복사','gold')+'<small id="notice"></small>')
  $('input').value=location.href.split('#')[0]+'#'+hash
@@ -152,7 +157,7 @@ function next(){
  if(!queue.length){
   acting=null;$('#rec').hidden=true
   if(mode==='live'){
-   $('nav').innerHTML=(online||room.id==='demo'?'':button('reply','주인에게 답장 링크 보내기','gold'))+button('trick','또 장난치기')
+   $('nav').innerHTML=(online||room.id==='demo'?'':button('reply','주인에게 답장 링크 보내기','gold'))+button('trick','또 장난치기')+button('book','방명록')
    $('#more').innerHTML=button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link')
   }else{
    $('#log').hidden=false
@@ -175,7 +180,7 @@ function frame(t){
   }
   if(phase>=1){next();phase=0}
  }
- paint(t,looks[room.look],acting?.a,Math.max(0,phase),looks[1+(acting?.n.length||0)%4],items,!owner&&!guest)
+ paint(t,lookOf(room.look),acting?.a,Math.max(0,phase),looksOK(acting?.look)?acting.look:looks[1+(acting?.n.length||0)%4],items,!owner&&!guest,notes.length)
  setTimeout(()=>requestAnimationFrame(frame),55)
 }
 form.onsubmit=async e=>{
@@ -193,25 +198,56 @@ form.onsubmit=async e=>{
   }catch(e){$('#notice').textContent=e.message}finally{busy=false}
   return
  }
- if(kind!=='create')return
+ if(kind==='note'||kind==='answer'){
+  if(busy)return
+  busy=true
+  try{await (kind==='note'?post():sendAnswer())}catch(e){$('#notice').textContent=e.message}finally{busy=false}
+  return
+ }
+ if(kind==='mask'){keepLook(draft);remember(form.elements.nick.value.trim());return back()}
+ if(kind!=='create'&&kind!=='wear')return
  const n=form.elements.nick.value.trim()
  if(!n)return
+ if(kind==='wear'){
+  if(busy)return
+  busy=true
+  try{
+   if(online)await api('wear',{n,look:draft})
+   else{data.mine.name=n;data.mine.look=draft;save()}
+   dialog.close();await home();say('어때, 나 좀 귀엽지?')
+  }catch(e){$('#notice').textContent=e.message}finally{busy=false}
+  return
+ }
  if(online){
   if(busy)return
   busy=true
   try{
-   await api('create',{n,look:style})
+   await api('create',{n,look:draft})
    if(!(await api('mine')).mine)throw Error('쿠키를 허용해 줘!')
    dialog.close();history.replaceState(null,'',location.pathname+location.search)
    await home();if(owner&&!login)protect(true)
   }catch(e){$('#notice').textContent=e.message}finally{busy=false}
   return
  }
- data.mine={id:uid(),name:n,look:style};save();jump()
+ data.mine={id:uid(),name:n,look:draft};save();jump()
 }
+// 모습을 바꾸러 가기 전에 하던 창으로 돌아간다.
+let back=()=>dialog.close()
 document.addEventListener('click',async e=>{
- const k=e.target.closest('[data-do]')?.dataset.do
+ const hit=e.target.closest('[data-do]'),k=hit?.dataset.do
  if(!k||busy)return
+ if(k==='book')book()
+ if(k==='wear'){maker('내 미니미 꾸미기','wear',room.look,'<input name="nick" aria-label="내 별명" maxlength="10" required><button class="gold">이걸로 할래</button><small id="notice" role="alert"></small>');form.elements.nick.value=room.name}
+ if(k==='mask'){
+  const typed=form.elements.nick.value.trim();back=kind==='note'?book:trick
+  if(kind==='note')words=form.elements.text.value
+  maker('놀러 온 나','mask',guestLook,'<input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명"><button class="gold">이걸로 할래</button>');form.elements.nick.value=typed
+ }
+ if(k==='dice'){draft=dice();dress(true)}
+ if(k.startsWith('tab:')){tab=+k.slice(4);dress()}
+ if(k.startsWith('part:')){draft[tab]=+k.slice(5);dress(true)}
+ if(k.startsWith('answer:'))return answer(+k.slice(7))
+ if(k.startsWith('peel:')){busy=!!hit.dataset.sure;try{await peel(+k.slice(5),hit)}catch(e){$('#notice').textContent=e.message}finally{busy=false}return}
  if(k==='close')dialog.close()
  if(k==='key')protect()
  if(k==='login')signin()
@@ -221,7 +257,6 @@ document.addEventListener('click',async e=>{
   try{await api('leave');login=null;dialog.close();jump()}catch(e){$('#notice').textContent=e.message}finally{busy=false}
  }
  if(k==='create')create()
- if(k==='look')$('#face').src=OfficePixels.face(looks[style=(style+1)%looks.length])
  if(k==='demo')jump('r=demo')
  if(k==='mine')online?(hasMine||!guest?jump():create()):data.mine?jump():create()
  if(k==='visit')jump(visitHash())
@@ -239,12 +274,12 @@ document.addEventListener('click',async e=>{
   remember(typed)
   if(online&&room.id!=='demo'){
    busy=true
-   try{await api('visit',{id:room.id,n,a})}
+   try{await api('visit',{id:room.id,n,a,look:guestLook})}
    catch(e){$('h2').textContent=e.message;return}
    finally{busy=false}
-   dialog.close();const v={a,n,time:time()};play([v],'live');records.push(v);return
+   dialog.close();const v={a,n,look:hasMine&&myLook||guestLook,time:time()};play([v],'live');records.push(v);return
   }
-  const v={a,n,uid:uid(),time:time()}
+  const v={a,n,look:guestLook,uid:uid(),time:time()}
   reply=new URLSearchParams({to:room.id,a,from:n,v:v.uid,t:v.time}).toString()
   dialog.close();add(v);play([v],'live')
  }

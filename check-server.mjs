@@ -1,6 +1,6 @@
 // Chrome 여러 환경 + PHP CGI + 임시 SQLite. 실제 인터넷 통신 검사는 아니다. 로컬 DB(banggeut-private)는 건드리지 않는다.
 import {spawnSync} from 'node:child_process'
-import {mkdtempSync,mkdirSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import assert from 'node:assert/strict'
@@ -39,7 +39,10 @@ const prank=async(t,a,n)=>{await click(t,'trick');if(n!==undefined)await put(t,'
 try{
  // 맨땅에 들어온 사람: 가입 없이 방부터. 지키기는 건너뛸 수 있다.
  const p=await phone();await p.goto(url);await p.waitForSelector('nav [data-do=create]');await snap(p,'1-first');await fits(p)
- await click(p,'create');await put(p,'nick','우군');await p.click('form .gold')
+ await click(p,'create');await snap(p,'1b-maker');await fits(p)
+ assert.deepEqual(await p.evaluate(()=>parts.map(v=>v[1].length)),JSON.parse(readFileSync('public/api.php','utf8').match(/PARTS=(\[[^;]+\])/)[1]),'부품 수는 서버와 같다')
+ for(const [tab,part] of [[0,12],[1,13],[2,1],[3,14],[4,9],[5,0]]){await click(p,'tab:'+tab);await click(p,'part:'+part)}
+ await click(p,'tab:4');await snap(p,'1c-parts');assert.deepEqual(await p.evaluate(()=>draft),[12,13,1,14,9,0]);await put(p,'nick','우군');await p.click('form .gold')
  await p.waitForSelector('form [name=user]');await snap(p,'2-protect');await fits(p)
  await click(p,'close');assert.equal(await p.innerText('h1'),'우군의 방')
  await click(p,'invite');const link=await p.inputValue('form input');await click(p,'close');await p.goto('about:blank')
@@ -88,11 +91,41 @@ try{
  await click(s,'mine');await put(s,'nick','수연');await s.click('form .gold');await s.waitForSelector('form [name=user]')
  await put(s,'user','woogun');await put(s,'pass','another1');await s.click('form .gold');await s.waitForFunction(()=>/먼저 쓰는/.test(document.querySelector('#notice').textContent))
  await put(s,'user','suyeon');await s.click('form .gold');await said(s,/어디서든/);assert.equal(await s.innerText('h1'),'수연의 방');assert(!s.url().includes('#'))
+ // 꾸미기: 별명과 모습을 바꾸면 친구에게도 바뀐다.
+ await click(p,'wear');assert.deepEqual(await p.evaluate(()=>draft),[12,13,1,14,9,0]);await click(p,'tab:0');await click(p,'part:7');await put(p,'nick','우군');await p.click('form .gold');await said(p,/귀엽지/)
+ assert.deepEqual(raw('view',{id})[1].room.look,[7,13,1,14,9,0])
+
+ // 방명록: 방 없는 친구가 모습을 고르고 한 줄 붙인다. 태그는 글자로만 보인다.
+ const g=await phone(320,568);await g.goto(link);await g.waitForSelector('nav [data-do=book]');await click(g,'book');await snap(g,'8-book-empty');await fits(g)
+ await g.fill('textarea','<img src=x> 쓰던 글');await click(g,'mask');await snap(g,'8b-mask');await fits(g);await click(g,'tab:4');await click(g,'part:10');await put(g,'nick','토끼손님');await g.click('form .gold')
+ assert.equal(await g.inputValue('textarea'),'<img src=x> 쓰던 글','모습 바꿔도 쓰던 글이 남는다');assert.equal(await g.inputValue('form [name=nick]'),'토끼손님')
+ await g.click('form .gold');await g.waitForSelector('nav [data-do=trick]',{timeout:9000});await click(g,'book')
+ assert.equal(await g.locator('#notes li').count(),1);assert.equal(await g.locator('#notes p img').count(),0);assert.match(await g.innerText('#notes li p'),/<img src=x>/);await fits(g);await click(g,'close')
+ // 다른 사람은 읽지만 뗄 수 없다. 열쇠는 새지 않는다. 자기 방이 있으면 내 미니미로 붙는다.
+ await s.goto(link);await s.waitForSelector('nav [data-do=book]');await click(s,'book');assert.equal(await s.locator('[data-do^=peel]').count(),0)
+ await s.fill('textarea','반려돌 귀여워!');await s.click('form .gold');await s.waitForSelector('nav [data-do=trick]',{timeout:9000});await snap(s,'9-wall')
+ const wall=raw('view',{id})[1].notes,first=wall[0].seq
+ assert.deepEqual(wall[1].look,await s.evaluate(()=>myLook));assert.equal(wall[0].look[4],10);assert(!('pin' in wall[0]))
+ assert.deepEqual([raw('peel',{id,seq:first,pin:'x'})[0],raw('answer',{seq:first,t:'해킹'})[0]],[403,400])
+ // 주인은 새 글 숫자를 보고, 답글을 달고, 뗀다. CCTV에는 붙이는 장면이 그 모습으로 남는다.
+ await p.reload();await said(p,/벽에 뭐가/);assert.equal(await p.innerText('nav [data-do=book] .new'),'2');await snap(p,'10-owner')
+ assert(await p.evaluate(()=>records.some(v=>v.a==='note'&&v.look[4]===10)))
+ await click(p,'book');await snap(p,'11-owner-book');await click(p,'answer:'+first);await p.fill('textarea','또 와!');await p.click('form .gold');await p.waitForSelector('#notes .re')
+ await click(p,'peel:'+wall[1].seq);await click(p,'peel:'+wall[1].seq);await p.waitForFunction(()=>document.querySelectorAll('#notes li').length===1);await snap(p,'12-replied');await click(p,'close');assert.equal(await p.locator('nav [data-do=book] .new').count(),0)
+ // 쓴 사람은 다시 와서 답글을 보고, 자기 글을 뗄 수 있다.
+ await g.reload();await said(g,/답글/);assert.equal(await g.innerText('nav .new'),'1');await click(g,'book');assert.match(await g.innerText('#notes .re'),/또 와/);await snap(g,'13-reply')
+ await click(g,'peel:'+first);await click(g,'peel:'+first);await g.waitForSelector('.none');assert.equal(raw('view',{id})[1].notes.length,0)
+ await click(g,'close')
  assert.deepEqual(errors,[])
 
+ ip='10.0.0.9'
+ for(const t of ['','   ','가'.repeat(61),'줄\n바꿈'])assert.equal(raw('note',{id,n:'손님',t,look:[0,0,0,0,0,0]})[0],400,t)
+ assert.equal(raw('create',{n:'이상',look:[99,0,0,0,0,0]})[0],400);assert.equal(raw('create',{n:'이상',look:1})[0],400)
+ assert.equal(raw('note',{id,n:'손님',t:'가'.repeat(60)})[0],200)
+ for(let i=0;i<9;i++)raw('note',{id,n:'도배',t:'도배'+i});assert.equal(raw('note',{id,n:'도배',t:'도배'})[0],429,'방명록 도배 제한')
  // 서버만: 잘못된 값, 남의 방, 지키지 않은 방 보호, 찍어 보기 제한, 머리글 없는 요청
  ip='10.0.0.2'
- const [,,mine]=raw('create',{n:'새방',look:1})
+ const [,,mine]=raw('create',{n:'새방',look:[1,2,3,4,5,0]})
  for(const [user,pass] of [['ab','secret77'],['한글아이디','secret77'],['okay1','short'],['samesame','samesame'],["a' or 1=1",'secret77']])assert.equal(raw('protect',{user,pass},mine)[0],400,user)
  assert.deepEqual([raw('protect',{user:'okay1',pass:'secret77'})[0],raw('leave',{},mine)[0],raw('login',{user:'woogun',pass:'changed88'},mine)[0],raw('seen',{seq:9e9})[0]],[403,409,409,400])
  raw('seen',{seq:999999},mine);const myId=raw('mine',{},mine)[1].mine.id;raw('visit',{id:myId,n:'늦은손님',a:'dog'})
@@ -102,5 +135,5 @@ try{
  const took=u=>{const t=performance.now();raw('login',{user:u,pass:'whatever1'});return performance.now()-t}
  const known=Math.min(took('suyeon'),took('suyeon')),none=Math.min(took('nobody1'),took('nobody2'));assert(Math.abs(known-none)<known*.6,'same time for unknown id '+[known,none])
  assert.equal(php('{"op":"mine"}','','').status,403)
- console.log('PASS · 가입 없이 방 만들기, 흔적 공유·이름 비공개, 별명 기억, 새 CCTV만, 내 방 지키기, 새 폰 로그인, 비밀번호 변경, 나가기, 제한')
+ console.log('PASS · 가입 없이 방 만들기, 캐릭터 만들기·꾸미기, 방명록 쓰기·답글·떼기, 흔적 공유·이름 비공개, 별명 기억, 새 CCTV만, 내 방 지키기, 새 폰 로그인, 비밀번호 변경, 나가기, 제한')
 }finally{await b.close();rmSync(tmp,{recursive:true,force:true})}

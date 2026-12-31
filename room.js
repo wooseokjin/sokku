@@ -37,7 +37,7 @@ function sky(){
 }
 sky();addEventListener('resize',sky)
 const pet=DeskPals.draw(1,0,1,'desk')
-function paint(t,look,action,phase,visitor,items,welcome){
+function paint(t,look,action,phase,visitor,items,welcome,stuck=0){
  g.clearRect(0,0,192,128)
  r(9,122,174,4,'#482c6855')
  b(4,5,184,116,wood);b(6,3,180,113,'#ffb779')
@@ -89,6 +89,11 @@ function paint(t,look,action,phase,visitor,items,welcome){
   const y=8+Math.round(Math.abs(Math.sin((x-11)*.055))*6)
   r(x,y,1,1,ink)
   if(x%11===0){r(x-2,y+1,5,5,'#ffe69d42');r(x-1,y+1,3,3,x%2?milk:gold)}
+ }
+ // 방명록 포스트잇. 여덟 장까지 벽에 보인다
+ for(let i=0;i<Math.min(8,stuck);i++){
+  const [x,y]=[[148,22],[91,23],[149,31],[90,33],[147,40],[122,21],[92,43],[113,21]][i],c=[gold,'#ff9fb8','#9be3cf'][i%3]
+  r(x,y+1,7,7,'#8c4b5055');r(x,y,7,7,c);r(x,y,7,1,'#ffffff88');r(x+1,y+3,5,1,'#7a4a5a');r(x+1,y+5,3,1,'#7a4a5a')
  }
  // rug
  for(let i=-11;i<=11;i++){
@@ -145,7 +150,7 @@ function paint(t,look,action,phase,visitor,items,welcome){
   for(const x of [-7,2])b(92+x*scale,base-2*scale,5*scale,3*scale,'#604051')
   g.drawImage(OfficePixels.body(look),92-12*scale,base-26*scale+Math.round(Math.sin(t*.004)),24*scale,26*scale)
  }
- if(action){let end={rock:110,dog:px+15,poop:136,snack:147,gift:112,clean:60}[action]
+ if(action){let end={rock:110,dog:px+15,poop:136,snack:147,gift:112,clean:60,note:136}[action]
  const u=Math.min(1,phase*4,(1-phase)*5)
  person(visitor,Math.round(171+(end-171)*u),Math.round(82-u*6+Math.sin(phase*28)*2))}
  // 똥은 코기에 가리지 않는 오른쪽 빈 바닥에 둔다
