@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>방긋 · 나만의 작은 픽셀 세상</title>
+<style>
+@font-face{font-family:dot;src:url(Galmuri11-Bold.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#29255b,#685aab 48%,#db96b1 84%,#ffc6a0) fixed;color:#fff6dc;font:16px dot,sans-serif;text-align:center;min-height:100svh;display:grid;place-items:center}
+canvas{width:100%;display:block;image-rendering:pixelated}
+#sky{position:fixed;inset:0;height:100%;pointer-events:none;z-index:-1}
+main{width:min(96vw,680px,82vh);padding:22px 0}
+h1{font:clamp(31px,6vw,50px) dot;margin:0;text-shadow:0 4px #302041,3px 0 #302041,-3px 0 #302041}
+p{margin:10px 0;text-shadow:1px 2px #38245d;font-size:clamp(13px,3vw,16px)}
+#scene{position:relative;margin:42px auto 14px}
+#say{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#fff7d7;border:2px solid #302041;color:#382543;box-shadow:0 3px #302041;font-size:clamp(11px,2.7vw,15px);white-space:nowrap;padding:9px 13px;border-radius:10px;z-index:1}
+#say:after{content:'';position:absolute;bottom:-7px;left:48%;background:#fff7d7;width:10px;height:10px;transform:rotate(45deg);border:solid #302041;border-width:0 2px 2px 0}
+button,input,select{font:inherit;color:#35233e;border:2px solid #31203e;border-radius:10px;background:#fff6dc;padding:11px}
+button{cursor:pointer;box-shadow:0 4px #382344,inset 0 3px #ffffff80;touch-action:manipulation}
+button:hover{filter:brightness(1.07)}
+button:active{transform:translateY(3px);box-shadow:none}
+.gold{background:#ffcf56;min-width:222px;font-size:19px;padding:14px 20px}
+nav{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.link{display:block;background:none;border:none;box-shadow:none;margin:9px auto 0;color:white;text-shadow:1px 2px #39274b;font-size:14px}
+dialog{border:3px solid #342444;border-radius:16px;background:#fff3da;color:#392345;width:min(92vw,370px);padding:20px;box-shadow:0 5px #342444}
+dialog::backdrop{background:#171230a8}
+h2{font:21px dot;margin:0 0 17px}
+input,select{width:100%;margin:5px auto 14px;background:white}
+dialog .link{color:#654365;text-shadow:none}
+dialog button:not(.link){width:100%;margin:5px 0}
+small{display:block;font:14px/1.55 sans-serif;margin:8px 0;word-break:keep-all}
+#rec{position:absolute;top:9%;left:6%;color:white;background:#2b193ad9;padding:5px;font:12px monospace}
+#log{font-size:13px;margin:8px;background:#352340ac;padding:10px;border-radius:8px;line-height:1.8}
+@media(max-width:480px){main{width:98vw}#scene{margin:45px auto 24px}nav{gap:9px}.gold{min-width:178px;font-size:16px}button{font-size:14px}}
+</style>
+<canvas id="sky"></canvas>
+<main><h1></h1><p></p><div id="scene"><div id="say"></div><canvas id="room" width="192" height="128" aria-label="노을이 보이는 방과 반려돌, 강아지"></canvas><div id="rec" hidden></div></div>
+<nav></nav><div id="log" hidden></div><div id="more"></div></main>
+<dialog><form></form></dialog>
+<script src="office-pixels.js"></script><script src="desk-pals.js"></script><script src="room.js"></script><script src="app.js"></script></html>

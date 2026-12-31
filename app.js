@@ -1,0 +1,203 @@
+const looks=[[1,0,0,9,1,0],[2,1,1,14,4,0],[11,3,1,7,0,1],[4,4,1,8,15,0],[6,19,1,9,2,0]]
+const tricks={
+ rock:['반려돌에게 말 걸기','반려돌에게 고민 상담을 요청함.','반려돌 무응답으로 귀가.'],
+ dog:['코기 쓰다듬기','코기랑 눈이 마주침.','주인보다 방문객을 더 반김.'],
+ snack:['냉장고 털기','냉장고 개방.','내일 아침에 먹으려던 푸딩 소실.'],
+ gift:['선물 놓고 가기','집들이 선물을 슬쩍 놓고 감.','휴지 30롤. 복층이 됐다.'],
+ poop:['똥 싸고 가기','화장실 위치를 물어봄.','대답을 기다리지 못함.'],
+ clean:['몰래 청소하기','바닥 청소를 시작함.','반려돌까지 닦고 감.']
+}
+const key='banggeut.preview.1'
+let data={visits:{}},preview=false
+try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{preview=true}}
+const demo={id:'demo',name:'우군',look:0}
+const samples=['snack','poop','clean','rock'].map((a,i)=>({a,n:['야식요정','옆집친구','청소왕','돌돌이'][i],time:'23:'+['12','14','15','18'][i]}))
+let owner,guest,room,records,items={},acting=null,start=0,queue=[],mode='',reply='',restore,stage=0,style=0
+const dialog=$('dialog'),form=$('form')
+const nameOK=n=>typeof n==='string'&&n.trim()&&n.length<=10
+const button=(a,label,c='')=>'<button type="button" class="'+c+'" data-do="'+a+'">'+label+'</button>'
+const say=s=>$('#say').textContent=s
+function apply(set,a){if(a==='clean')delete set.poop;if(a==='poop')delete set.clean;set[a]=true}
+function idle(){
+ acting=null;queue=[];items={}
+ for(const v of records)apply(items,v.a)
+ $('#rec').hidden=true;$('#log').hidden=true
+}
+const online=location.protocol!=='file:'
+let busy=false,epoch=0,hasMine=false
+async function api(op,args={}){
+ const res=await fetch('api.php',{method:'POST',headers:{'X-Banggeut':'1','Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(10000)})
+ if(!res.ok)throw Error(res.status===429?'잠깐 쉬고 다시 와 줘!':res.status===404?'찾을 수 없는 방이에요.':'서버 연결 실패. 다시 시도해 줘!')
+ return res.json()
+}
+async function home(replay=false){
+ const ticket=++epoch
+ const r=new URLSearchParams(location.hash.slice(1)).get('r')
+ if(online&&r!=='demo'){
+  acting=null
+  $('nav').innerHTML='';$('#more').innerHTML=''
+  try{
+   const result=await api(r?'view':'mine',r?{id:r}:{})
+   if(ticket!==epoch)return
+   data.mine=result.mine||null
+   hasMine=!!result.hasMine||!!data.mine
+   if(data.mine)data.visits['v'+data.mine.id]=result.records
+   render(result.room)
+   if(replay===true&&owner)play(records.length?records:samples,records.length?'replay':'sample')
+  }catch(e){
+   say(e.message);$('nav').innerHTML=button('stop','다시 시도')+button('mine','홈으로')
+  }
+  return
+ }
+ render()
+}
+function render(remote){
+ if(dialog.open)dialog.close()
+ const q=new URLSearchParams(location.hash.slice(1))
+ const id=q.get('r'),name=q.get('n'),look=Number(q.get('l'))
+ const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looks[look]
+ guest=!!remote||!!valid||id==='demo'
+ room=remote||(valid?{id,name,look}:guest?demo:data.mine||demo)
+ owner=!guest&&!!data.mine
+ records=data.visits['v'+room.id]||[]
+ idle()
+ $('h1').textContent=guest||owner?room.name+'의 방':'방긋'
+ $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?'나만의 작은 픽셀 세상':'나만의 작은 픽셀 세상'
+ say(owner?(records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
+ $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'):button('create','내 방 만들기','gold')
+ $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점으로 놀기','link'):button('demo','우군이네 놀러 가기 →','link')
+ if(online)return
+ if(owner&&q.get('to')===room.id){
+  const a=q.get('a'),n=q.get('from'),uid=q.get('v')
+  if(Object.hasOwn(tricks,a)&&nameOK(n)&&/^[a-z0-9]{8,24}$/.test(uid)){
+   if(!records.some(v=>v.uid===uid))add({a,n,uid,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('t'))?q.get('t'):time()})
+   say(n+' 님이 다녀갔어요! CCTV 확인!')
+  }
+ }else if(q.has('to'))say('방을 만든 브라우저에서 열어 줘!')
+ if(preview)say('저장 차단 · 이 탭에서만 놀 수 있어요.')
+}
+function jump(hash=''){
+ history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))
+ home()
+}
+const time=()=>new Date().toTimeString().slice(0,5)
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9)
+function add(v){records.push(v);data.visits['v'+room.id]=records=records.slice(-40);save()}
+function pop(title,html){
+ form.innerHTML='<h2>'+title+'</h2>'+html+button('close','닫기','link')
+ if(!dialog.open)dialog.showModal()
+}
+function create(){
+ style=0
+ pop('내 방 만들기','<button type="button" data-do="look"><img id="face" width="64" style="vertical-align:middle;image-rendering:pixelated"> 모습 바꾸기 ↻</button><input name="nick" placeholder="내 별명" aria-label="내 별명" maxlength="10" required><button class="gold">이사하기</button>')
+ $('#face').src=OfficePixels.face(looks[0])
+}
+function trick(){
+ pop('뭐 하고 갈까?','<input name="nick" maxlength="10" placeholder="별명 (생략 가능)" aria-label="방문 별명"><small>별명과 장난이 방 주인 CCTV에 남아요.</small>'+Object.entries(tricks).map(([k,v])=>button('act:'+k,v[0])).join(''))
+}
+const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:room.look}).toString()
+function share(hash,title,help){
+ pop(title,'<small>'+help+'</small><input readonly aria-label="링크">'+button('copy','링크 복사','gold')+'<small id="notice"></small>')
+ $('input').value=location.href.split('#')[0]+'#'+hash
+ $('#notice').textContent=location.protocol==='file:'?'로컬 체험 중 · 다른 기기와 공유하려면 먼저 HTML을 웹에 올려 주세요.':'링크를 가진 누구나 방문할 수 있어요.'
+}
+function play(list,kind){
+ $('#log').replaceChildren()
+ idle();mode=kind;queue=list.slice();items={};stage=0
+ $('#rec').hidden=false
+ $('nav').innerHTML=button('stop','그만 보기')
+ $('#more').innerHTML=''
+ next()
+}
+function next(){
+ if(!queue.length){
+  acting=null;$('#rec').hidden=true
+  if(mode==='live'){
+   $('nav').innerHTML=(online||room.id==='demo'?'':button('reply','주인에게 답장 링크 보내기','gold'))+button('trick','또 장난치기')
+   $('#more').innerHTML=button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link')
+  }else{
+   $('#log').hidden=false
+   if(mode==='sample')$('#log').prepend('예시 방문 기록')
+   $('nav').innerHTML=button('cctv','다시 보기','gold')+button('stop','내 방으로')
+  }
+  return
+ }
+ acting=queue.shift();start=performance.now();stage=0
+ $('#rec').textContent='● '+(mode==='sample'?'예시 CCTV':mode==='live'?'REC':'CCTV')+'  '+acting.time
+ say(acting.n+' 님 방문')
+}
+function frame(t){
+ let phase=0
+ if(acting){
+  phase=(t-start)/(mode==='live'?3200:2900)
+  if(phase>.22&&stage===0){stage=1;say(tricks[acting.a][1]);apply(items,acting.a)}
+  if(phase>.56&&stage===1){
+   stage=2;say(tricks[acting.a][2])
+   const line=document.createElement('div')
+   line.textContent=acting.time+' '+acting.n+' · '+tricks[acting.a][2]
+   $('#log').append(line)
+  }
+  if(phase>=1){next();phase=0}
+ }
+ paint(t,looks[room.look],acting?.a,Math.max(0,phase),looks[1+(acting?.n.length||0)%4],items)
+ setTimeout(()=>requestAnimationFrame(frame),55)
+}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(!$('#face'))return
+ const n=form.elements.nick.value.trim()
+ if(!n)return
+ if(online){
+  if(busy)return
+  busy=true
+  try{
+   await api('create',{n,look:style})
+   if(!(await api('mine')).mine)throw Error('쿠키를 허용해 줘!')
+   dialog.close();jump()
+  }catch(e){$('h2').textContent=e.message}finally{busy=false}
+  return
+ }
+ data.mine={id:uid(),name:n,look:style};save();jump()
+}
+document.addEventListener('click',async e=>{
+ const k=e.target.closest('[data-do]')?.dataset.do
+ if(!k||busy)return
+ if(k==='close')dialog.close()
+ if(k==='create')create()
+ if(k==='look')$('#face').src=OfficePixels.face(looks[style=(style+1)%looks.length])
+ if(k==='demo')jump('r=demo')
+ if(k==='mine')online?(hasMine||!guest?jump():create()):data.mine?jump():create()
+ if(k==='visit')jump(visitHash())
+ if(k==='invite'&&online)return share(visitHash(),'친구 초대','친구에게 이 주소만 보내 줘. 다녀간 흔적은 내 CCTV에 남아!')
+ if(k==='invite')share(visitHash(),'친구 초대','친구에게 링크를 보내고 장난 답장을 받아 봐요. 답장은 방을 만든 브라우저에서 열어 주세요.')
+ if(k==='reply')share(reply,'장난 배달','이 링크를 복사해 방 주인에게 보내면 CCTV에 남아요. 자동 전송은 되지 않아요.')
+ if(k==='copy'){
+  $('input').select()
+  try{await navigator.clipboard.writeText($('input').value);$('#notice').textContent='복사 완료! 친구에게 붙여넣어 주세요.'}
+  catch{$('#notice').textContent='선택한 링크를 직접 복사해 주세요.'}
+ }
+ if(k==='trick')trick()
+ if(k.startsWith('act:')){
+  const n=form.elements.nick.value.trim()||'몰래 온 친구',a=k.slice(4)
+  if(online&&room.id!=='demo'){
+   busy=true
+   try{await api('visit',{id:room.id,n,a})}
+   catch(e){$('h2').textContent=e.message;return}
+   finally{busy=false}
+   dialog.close();play([{a,n,time:time()}],'live');return
+  }
+  const v={a,n,uid:uid(),time:time()}
+  reply=new URLSearchParams({to:room.id,a,from:n,v:v.uid,t:v.time}).toString()
+  dialog.close();add(v);play([v],'live')
+ }
+ if(k==='cctv'&&online)return home(true)
+ if(k==='cctv')play(records.length?records.slice(-4):samples,records.length?'replay':'sample')
+ if(k==='stop')home()
+})
+addEventListener('hashchange',home)
+room=demo
+requestAnimationFrame(frame);home()
+document.addEventListener('visibilitychange',()=>{
+ if(online&&!document.hidden&&owner&&!acting&&!dialog.open&&!busy)home()
+})

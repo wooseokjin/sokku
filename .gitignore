@@ -1,0 +1,7 @@
+/banggeut-private/
+/.idea/
+*.sqlite*
+*.db
+.env
+.env.*
+node_modules/
