@@ -1,7 +1,13 @@
 // 방명록. 한 줄 쓰면 벽에 포스트잇이 붙는다. 링크로 온 사람은 모두 읽는다. 떼기는 방 주인과 쓴 사람만.
 const NOTE=60
 let notes=[],seenNote=0,words='',answering=0
-const demoNotes=[{seq:1,n:'옆집친구',look:[7,13,1,8,4,0],t:'반려돌이 너보다 대답 잘하더라',day:'12/31',reply:'무응답이었을 텐데?'},{seq:2,n:'야식요정',look:[3,3,9,14,10,3],t:'푸딩 맛있었어. 또 사 놔!',day:'12/31',reply:''}]
+// 장난을 치고 이어서 쓴 글에만 붙는 꼬리표. 글을 쓰지 않으면 장난은 주인의 CCTV에만 남는다.
+const deeds={
+ rock:['반려돌 상담','상담 잘 받았어. 말이 없더라.'],dog:['코기 쓰담','코기 데려가도 돼?'],snack:['냉장고 털이','푸딩 맛있더라. 또 사 놔!'],
+ gift:['선물 배달','집들이 선물이야!'],poop:['똥 싸고 튐','미안… 급했어.'],clean:['몰래 청소','청소 좀 하고 살아!']
+}
+let tag=''
+const demoNotes=[{seq:1,n:'옆집친구',look:[7,13,1,8,4,0],t:'반려돌이 너보다 대답 잘하더라',day:'12/31',reply:'무응답이었을 텐데?'},{seq:2,n:'야식요정',look:[3,3,9,14,10,3],t:'푸딩 맛있었어. 또 사 놔!',a:'snack',day:'12/31',reply:''}]
 const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 // 내가 붙인 쪽지의 열쇠. 이 기기에서만 뗄 수 있고, 답글이 달렸는지도 여기서 안다.
 const pinKey='banggeut.pins.1'
@@ -13,14 +19,21 @@ const freshNotes=()=>owner?notes.filter(v=>v.seq>seenNote).length:0
 const newReplies=()=>guest?notes.filter(v=>v.reply&&pinOf(v)&&!pinOf(v).read).length:0
 const live=()=>online&&room.id!=='demo'
 function book(){
+ if(guest&&tag)return remark()
  const top=notes.length?notes[notes.length-1].seq:0
- const list=notes.slice().reverse().map(v=>'<li class="'+(owner&&v.seq>seenNote?'hot':'')+'"><img alt="" src="'+portrait(v.look)+'"><div><b>'+html(v.n)+'</b> <i>'+v.day+'</i><p>'+html(v.t)+'</p>'+(v.reply?'<p class="re">'+html(room.name)+' · '+html(v.reply)+'</p>':'')+
+ const list=notes.slice().reverse().map(v=>'<li class="'+(owner&&v.seq>seenNote?'hot':'')+'"><img alt="" src="'+portrait(v.look)+'"><div><b>'+html(v.n)+'</b> <i>'+v.day+'</i>'+(deeds[v.a]?'<br><em class="tag">'+icon(v.a)+deeds[v.a][0]+'</em>':'')+'<p>'+html(v.t)+'</p>'+(v.reply?'<p class="re">'+html(room.name)+' · '+html(v.reply)+'</p>':'')+
   '<span>'+(owner?'<button type="button" class="tiny" data-do="answer:'+v.seq+'">'+(v.reply?'답글 고치기':'답글')+'</button>':'')+(owner||pinOf(v)?'<button type="button" class="tiny" data-do="peel:'+v.seq+'">떼기</button>':'')+'</span></div></li>').join('')
  pop('방명록',(guest?who()+'<textarea name="text" rows="2" maxlength="'+NOTE+'" placeholder="한 줄 남기고 가!" aria-label="방명록" required></textarea><button class="gold">벽에 붙이기</button><small id="notice" role="alert">놀러 온 사람은 다 볼 수 있어.</small>':'<small id="notice" role="alert"></small>')+
   (list?'<ul id="notes">'+list+'</ul>':'<p class="none">'+(guest?'아직 벽이 깨끗해. 첫 번째로 붙여 봐!':'아직 벽이 깨끗해. 친구를 불러 볼까?')+'</p>'),guest?'note':'')
  if(guest)form.elements.text.value=words
  if(guest){let changed=false;for(const v of notes)if(v.reply&&pinOf(v)&&!pinOf(v).read){pinOf(v).read=1;changed=true}if(changed)savePins()}
  if(owner&&top>seenNote&&live())api('seen',{note:top}).then(()=>{seenNote=Math.max(seenNote,top);buttons()}).catch(()=>{})
+}
+// 장난 뒤에 이어지는 한마디. 쓰는 칸만 보여 준다.
+function remark(){
+ const [name,hint]=deeds[tag]
+ pop('한마디 남기기',who()+'<div class="did">'+icon(tag)+name+'</div><textarea name="text" rows="2" maxlength="'+NOTE+'" placeholder="'+hint+'" aria-label="한마디" required></textarea><button class="gold">벽에 붙이기</button><small id="notice" role="alert">이름이랑 장난도 같이 붙어. 놀러 온 사람은 다 볼 수 있어.</small>','note','안 쓸래')
+ form.elements.text.value=words
 }
 // 놀러 온 사람의 이름과 모습. 장난과 방명록이 같이 쓴다.
 function who(){
@@ -31,14 +44,14 @@ async function post(){
  if(!t)return
  remember(typed)
  if(live()){
-  const r=await api('note',{id:room.id,n,t,look:guestLook})
+  const r=await api('note',{id:room.id,n,t,look:guestLook,...(tag?{a:tag}:{})})
   notes=r.notes;pins[room.id+'.'+r.seq]={pin:r.pin};savePins()
  }else{
   const seq=(notes.length?notes[notes.length-1].seq:0)+1
-  notes.push({seq,n,look:guestLook,t,day:new Date().getMonth()+1+'/'+new Date().getDate(),reply:''});pins[room.id+'.'+seq]={pin:''}
+  notes.push({seq,n,look:guestLook,t,day:new Date().getMonth()+1+'/'+new Date().getDate(),reply:'',a:tag||null});pins[room.id+'.'+seq]={pin:''}
   if(room.id!=='demo'){(data.notes=data.notes||{})[room.id]=notes;save()}
  }
- words='';dialog.close()
+ words='';tag='';dialog.close()
  const v={a:'note',n,look:mask(),time:time()};play([v],'live');records.push(v)
 }
 function answer(seq){

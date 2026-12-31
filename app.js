@@ -19,6 +19,8 @@ const nameOK=n=>typeof n==='string'&&n.trim()&&n.length<=10
 const button=(a,label,c='')=>'<button type="button" class="'+c+'" data-do="'+a+'">'+label+'</button>'
 const say=s=>$('#say').textContent=s
 // 지금 보여 줄 동네와 시간. 해·달 버튼으로 고른 시간대는 이번 방문에만 남는다.
+// offer: 방금 친 장난. 한마디를 남길지 도망갈지 고르는 동안만 있다.
+let offer='',fled=false,fleeing=0
 let peek='',ready=false,first=true
 const nowTod=()=>todAt(new Date().getHours())
 const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod())
@@ -27,7 +29,7 @@ const homes={sea:'바다마을',city:'도시 한복판',country:'시골마을',s
 function apply(set,a){if(a==='clean'){delete set.poop;delete set.snack}if(a==='poop'||a==='snack')delete set.clean;set[a]=true}
 const marks=list=>{const set={};for(const v of list)apply(set,v.a);return set}
 function idle(){
- acting=null;queue=[];items=marks(records)
+ acting=null;queue=[];items=marks(records);offer='';fled=false;fleeing=0
  $('#rec').hidden=true;$('#log').hidden=true
 }
 const online=location.protocol!=='file:'
@@ -91,7 +93,7 @@ function render(remote){
  $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
  $('h1').classList.toggle('welcome',!guest&&!owner)
  $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?homes[regions[room.region]?room.region:'sea']+'에 사는 중':'나만의 작은 픽셀 세상'
- say(owner?(freshNotes()?'벽에 뭐가 붙었어!':fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?(newReplies()?'주인이 답글 달았어!':'주인 없을 때가 제일 재밌어.'):'놀러 올래?')
+ say(owner?(freshNotes()?'벽에 뭐가 붙었어!':fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?(newReplies()?'주인이 답글 달았어!':'주인 몰래 왔다!'):'놀러 올래?')
  buttons();refresh();if(first){fade=null;first=false} // 처음 열 때는 바로 그 동네가 보인다
  $('#more').innerHTML=guest?button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link'):owner?button('visit','친구 시점','link')+button('wear','꾸미기','link')+(online?button('key',login?'내 방 열쇠':'내 방 지키기','link'):''):button('demo','우군이네 놀러 가기 ›','link')+(online?button('login','내 방 있어요','link'):'')
  if(online)return
@@ -163,8 +165,11 @@ function next(){
  if(!queue.length){
   acting=null;$('#rec').hidden=true
   if(mode==='live'){
-   $('nav').innerHTML=(online||room.id==='demo'?'':button('reply','주인에게 답장 링크 보내기','gold'))+button('trick','또 장난치기')+button('book','방명록')
-   $('#more').innerHTML=button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link')
+   const did=last?.[0]?.a
+   offer=deeds[did]?did:'';fled=false
+   if(offer)$('nav').innerHTML=(online||room.id==='demo'?'':button('reply','주인에게 답장 링크 보내기','gold'))+button('word','한마디 남기기',online||room.id==='demo'?'gold':'')+button('flee','도망가기')
+   else buttons()
+   $('#more').innerHTML=(offer?button('trick','또 장난치기','link'):'')+button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link')
   }else{
    $('#log').hidden=false
    if(mode==='sample')$('#log').prepend('예시 방문 기록')
@@ -187,7 +192,9 @@ function tick(t){
   if(phase>=1){next();phase=0}
  }
  if(t-checked>5000){checked=t;refresh()} // 켜 둔 채로 시간대가 바뀌면 따라간다
+ if(fleeing&&t-fleeing>800){fleeing=0;fled=true;say('아무도 못 봤겠지?');buttons()}
  paint(t/1000,view=scene(phase))
+ $('main').classList.toggle('pair',!!(view.action||view.here))
  // 숨긴 탭에서는 requestAnimationFrame이 멈춘다. 움직임을 줄인 기기는 천천히 다시 그린다.
  setTimeout(()=>requestAnimationFrame(tick),still()&&!acting?400:64)
 }
@@ -196,7 +203,7 @@ const mask=()=>hasMine&&myLook||guestLook
 function scene(phase){
  if(editing)return {look:draft,guest:null,here:false,items:{},stuck:0}
  const who=acting?(looksOK(acting.look)?acting.look:looks[1+acting.n.length%4]):mask()
- return {look:!ready?null:owner||guest?lookOf(room.look):sets[0][1],guest:who,here:ready&&guest&&room.id!==data.mine?.id,action:acting?.a,phase:Math.max(0,phase),items,stuck:owner||guest?notes.length:0}
+ return {look:!ready?null:owner||guest?lookOf(room.look):sets[0][1],guest:who,run:fleeing?Math.max(0,(performance.now()-fleeing)/800):-1,here:ready&&guest&&!fled&&room.id!==data.mine?.id,action:acting?.a,phase:Math.max(0,phase),items,stuck:owner||guest?notes.length:0}
 }
 const lines={
  dog:['산책? 산책이라고 했어?','왕! (간식 있는 거 다 알아)'],cat:['여기부터 고양이 땅.','쓰다듬는 건 세 번까지.'],bunny:['토끼는 낮잠 중이야.'],rock:['반려돌은 말이 없다.','…'],
@@ -205,9 +212,9 @@ const lines={
 }
 let chat=0
 $('#tap').onclick=e=>{
- if(acting||editing||!ready)return
+ if(acting||editing||fleeing||!ready)return
  const what=touched(e.offsetX/e.target.clientWidth*200,e.offsetY/e.target.clientHeight*304,view)
- if(what==='notes')return book()
+ if(what==='notes'){tag='';return book()}
  const list=what==='window'?lines.window[region]:lines[what]
  if(list)say(list[chat++%list.length])
 }
@@ -267,7 +274,9 @@ let goBack=()=>{}
 document.addEventListener('click',async e=>{
  const hit=e.target.closest('[data-do]'),k=hit?.dataset.do
  if(!k||busy)return
- if(k==='book')book()
+ if(k==='book'){tag='';book()}
+ if(k==='word'){tag=offer;book()}
+ if(k==='flee'){offer='';words='';say('후다닥!');$('nav').innerHTML='';$('#more').innerHTML=button('mine',(hasMine||data.mine)?'내 방으로':'나도 내 방 만들기','link');fleeing=performance.now()}
  if(k==='wear'){maker('wear',room.look,regions[room.region]?room.region:'sea',room.name)}
  if(k==='mask'){
   const typed=form.elements.nick.value.trim();goBack=kind==='note'?book:trick

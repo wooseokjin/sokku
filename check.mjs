@@ -38,23 +38,29 @@ try{
  await click(p,'cctv');await p.waitForTimeout(1900);await p.screenshot({path:'checks/10-cctv.png'});assert.match(await p.innerText('#say'),/무응답/);await click(p,'stop')
  await click(q,'close');await click(q,'mine');await click(q,'undo')
  await q.goto(url+'#r=demo');await q.reload();await click(q,'book');await shot(q,'11-book');await click(q,'close')
+ await click(q,'trick');await click(q,'act:snack');await q.waitForTimeout(1300);await q.screenshot({path:'checks/16-snack.png'});await q.waitForSelector('nav [data-do=word]');await shot(q,'17-after');await click(q,'word');await shot(q,'14-word');await click(q,'close')
+ await click(q,'flee');await q.waitForTimeout(450);await q.screenshot({path:'checks/18-flee.png'});await q.waitForSelector('nav [data-do=trick]');await q.goto(url);await q.goto(url+'#r=demo');await q.reload()
+ // 둘이 설 때 냉장고 문과 손잡이(x 63~72)가 모자나 말풍선에 가려지지 않는다. 가장 넓은 모자로 잰다.
+ const hidden=await q.evaluate(()=>{const say=document.querySelector('#say').getBoundingClientRect(),v=document.querySelector('#view').getBoundingClientRect(),left=(say.left-v.left)/v.width*200
+  const wide=Math.max(...sets.map(s=>{const c=dressed(s[1]),d=c.getContext('2d').getImageData(0,0,32,40).data;let m=32;for(let i=3;i<d.length;i+=4)if(d[i])m=Math.min(m,(i>>2)%32);return 32-m*2}));return {say:left,hat:104-wide}})
+ assert(hidden.say>=84&&hidden.hat>=72,'냉장고 가림 '+JSON.stringify(hidden));await q.waitForTimeout(1500)
  // 그림 누르기
  const tap=(x,y)=>q.evaluate(([x,y])=>{const e=document.querySelector('#tap'),r=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{clientX:r.left+x/200*r.width,clientY:r.top+y/304*r.height,bubbles:true}));return document.querySelector('#say').textContent},[x,y])
  await q.waitForTimeout(900)
- assert.match(await tap(158,175),/낮잠/);assert.match(await tap(66,280),/고양이|쓰다듬/);assert.match(await tap(164,255),/산책|왕/);assert.match(await tap(100,120),/전철|바다/);assert.match(await tap(27,275),/말이 없다|…/)
+ assert.match(await tap(158,175),/낮잠/);assert.match(await tap(66,280),/고양이|쓰다듬/);assert.match(await tap(170,280),/산책|왕/);assert.match(await tap(100,120),/전철|바다/);assert.match(await tap(27,275),/말이 없다|…/)
  await tap(80,153);assert(await q.isVisible('#notes'),'포스트잇을 누르면 방명록')
 
  // 폭과 높이. 카카오톡 안처럼 낮은 화면도 스크롤 없이 들어오는지 잰다.
  const tall=[]
  for(const [w,h] of [[320,568],[320,640],[360,600],[360,740],[390,664],[430,932],[1280,900]]){
   const s=await page(w,h,13)
-  const home=await fits(s,w+' 첫 화면');await click(s,'create');const make=await fits(s,w+' 꾸미기');if(w===320&&h===568||w===1280||h===600)await shot(s,'w'+w+'-maker')
+  const home=await fits(s,w+' 첫 화면');await click(s,'create');const make=await fits(s,w+' 꾸미기');assert(await s.evaluate(()=>{const v=document.querySelector('#view').getBoundingClientRect(),f=document.querySelector('figure').getBoundingClientRect();return (f.bottom-v.top)/v.height*304})>=268,w+' 코기 발끝까지 보인다');if(w===320&&h===568||w===1280||h===600)await shot(s,'w'+w+'-maker')
   await s.fill('#editor input','가나다라마바사아자차');await s.click('#move');const mine=await fits(s,w+' 내 방');if(w===320&&h===568||w===1280||h===600)await shot(s,'w'+w+'-mine')
   await click(s,'visit');await click(s,'trick');await fits(s,w+' 장난 창');tall.push([w+'x'+h,home,make,mine].join(' '))
  }
  console.log('세로로 넘친 px(첫 화면, 꾸미기, 내 방):',tall.join(' · '))
  // 움직임 줄이기: 장면은 끝까지 나오고 배경은 멈춘다
- const m=await page(390,844,13,{reducedMotion:'reduce'});await m.goto(url+'#r=demo');await m.reload();await click(m,'trick');await click(m,'act:dog');await m.waitForSelector('nav [data-do=trick]')
+ const m=await page(390,844,13,{reducedMotion:'reduce'});await m.goto(url+'#r=demo');await m.reload();await click(m,'trick');await click(m,'act:dog');await m.click('nav [data-do=flee]',{timeout:9000});await m.waitForSelector('nav [data-do=trick]')
  // 한 장 그리는 데 걸리는 시간
  console.log('그리기 평균 ms',await q.evaluate(()=>{const a=performance.now();for(let i=0;i<200;i++)paint(i/10,view);screen2.getImageData(0,0,1,1);return ((performance.now()-a)/200).toFixed(2)}))
  assert.deepEqual(errors,[]);console.log('PASS · 시간대 자동·구경, 첫 이사, 동네 4곳, 친구, CCTV, 방명록, 그림 누르기, 화면 폭')

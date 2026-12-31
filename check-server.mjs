@@ -36,7 +36,7 @@ const move=async(t,n)=>{if(n!==undefined)await t.fill('#editor [name=nick]',n);a
 const items=t=>t.evaluate(()=>Object.keys(marks(records)).sort())
 const snap=async(t,n)=>{if(shots){await t.waitForTimeout(250);await t.screenshot({path:join(shots,n+'.png')})}}
 const fits=async t=>assert(await t.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)))
-const prank=async(t,a,n)=>{await click(t,'trick');if(n!==undefined)await put(t,'nick',n);await click(t,'act:'+a);await t.waitForSelector('nav [data-do=trick]')}
+const prank=async(t,a,n)=>{await click(t,'trick');if(n!==undefined)await put(t,'nick',n);await click(t,'act:'+a);await t.click('nav [data-do=flee]',{timeout:9000});await t.waitForSelector('nav [data-do=trick]')}
 try{
  // 맨땅에 들어온 사람: 가입 없이 방부터. 지키기는 건너뛸 수 있다.
  const p=await phone();await p.goto(url);await p.waitForSelector('nav [data-do=create]');await snap(p,'1-first');await fits(p)
@@ -50,7 +50,7 @@ try{
 
  // 친구 둘: 앞 사람 흔적이 보이고, 이름과 시각은 새지 않는다. 별명을 기억한다.
  const q=await phone(320,568);await q.goto(link);await q.waitForSelector('nav [data-do=trick]')
- await prank(q,'poop','오태');await click(q,'trick');assert.equal(await q.inputValue('dialog [name=nick]'),'오태');await click(q,'act:snack');await q.waitForSelector('nav [data-do=trick]')
+ await prank(q,'poop','오태');await click(q,'trick');assert.equal(await q.inputValue('dialog [name=nick]'),'오태');await click(q,'act:snack');await q.click('nav [data-do=flee]',{timeout:9000});await q.waitForSelector('nav [data-do=trick]')
  const s=await phone();await s.goto(link);await s.waitForSelector('nav [data-do=trick]')
  assert.deepEqual(await items(s),['poop','snack']);await snap(s,'3-friend-sees')
  const id=link.split('r=')[1],look=raw('view',{id})[1]
@@ -117,6 +117,25 @@ try{
  await g.reload();await said(g,/답글/);assert.equal(await g.innerText('nav .new'),'1');await click(g,'book');assert.match(await g.innerText('#notes .re'),/또 와/);await snap(g,'13-reply')
  await click(g,'peel:'+first);await click(g,'peel:'+first);await g.waitForSelector('.none');assert.equal(raw('view',{id})[1].notes.length,0)
  await click(g,'close')
+
+ // 장난 뒤 한마디. 도망가면 공개되는 것은 없고, 쓰면 그 장난만 꼬리표로 붙는다.
+ const open=()=>raw('view',{id})[1]
+ await prank(g,'poop','몰래손님');assert.equal(open().notes.length,0);assert(!JSON.stringify(open()).includes('몰래손님'),'도망간 사람은 공개되지 않는다')
+ await click(g,'trick');await click(g,'act:snack');await g.click('nav [data-do=word]',{timeout:9000});await g.waitForSelector('.did');await snap(g,'14-word');await fits(g)
+ await click(g,'close');assert.equal(open().notes.length,0,'창만 열고 닫으면 아무것도 안 남는다');await click(g,'word')
+ await g.fill('textarea','푸딩 잘 먹음');await click(g,'mask');await click(g,'undo');assert.equal(await g.inputValue('textarea'),'푸딩 잘 먹음');assert(await g.isVisible('.did'),'꾸미고 와도 장난이 이어진다')
+ await g.click('dialog .gold');await g.waitForSelector('nav [data-do=trick]',{timeout:9000});assert.equal(await g.locator('[data-do=word]').count(),0)
+ await click(g,'book');assert(!await g.isVisible('.did'));await g.fill('textarea','그냥 글');await g.click('dialog .gold');await g.waitForSelector('nav [data-do=trick]',{timeout:9000})
+ assert.deepEqual(open().notes.map(v=>[v.t,v.a]),[['푸딩 잘 먹음','snack'],['그냥 글',null]]);assert.deepEqual(Object.keys(open().notes[0]).sort(),['a','day','look','n','reply','seq','t'])
+ assert.equal(raw('note',{id,n:'손님',t:'이상',a:'hack',look:[0,0,0,0,0,0]})[0],400)
+ // 주인: 꼬리표를 보고 답글을 달고 고친다. 새로 열어도 서버에 남아 있다.
+ await p.reload();await said(p,/벽에 뭐가/);await click(p,'book');assert.match(await p.innerText('#notes .tag'),/냉장고 털이/);assert.equal(await p.locator('#notes .tag').count(),1)
+ const pud=open().notes[0].seq;await click(p,'answer:'+pud);await p.fill('textarea','물어내');await p.click('dialog .gold');await p.waitForSelector('#notes .re')
+ await click(p,'answer:'+pud);assert.equal(await p.inputValue('textarea'),'물어내');await p.fill('textarea','두 개 물어내');await p.click('dialog .gold');await p.waitForFunction(()=>/두 개/.test(document.querySelector('#notes .re')?.textContent));await snap(p,'15-tags')
+ await p.reload();await p.waitForSelector('nav [data-do=book]');assert.equal(await p.locator('nav [data-do=book] .new').count(),0);await click(p,'book');assert.match(await p.innerText('#notes .re'),/두 개 물어내/);await click(p,'close')
+ await g.reload();await said(g,/답글/);await click(g,'book');assert.match(await g.innerText('#notes .re'),/두 개 물어내/);await click(g,'close');await g.reload();await g.waitForSelector('nav [data-do=book]');assert.equal(await g.locator('nav .new').count(),0,'읽은 답글은 다시 새 글이 아니다')
+ // CCTV에는 도망간 사람도 남고, 주인만 본다.
+ assert(await p.evaluate(()=>records.some(v=>v.n==='몰래손님'&&v.a==='poop')))
  assert.deepEqual(errors,[])
 
  ip='10.0.0.9'
@@ -136,5 +155,5 @@ try{
  const took=u=>{const t=performance.now();raw('login',{user:u,pass:'whatever1'});return performance.now()-t}
  const known=Math.min(took('suyeon'),took('suyeon')),none=Math.min(took('nobody1'),took('nobody2'));assert(Math.abs(known-none)<known*.6,'same time for unknown id '+[known,none])
  assert.equal(php('{"op":"mine"}','','').status,403)
- console.log('PASS · 가입 없이 방 만들기, 캐릭터 만들기·꾸미기, 동네 고르기, 방명록 쓰기·답글·떼기, 흔적 공유·이름 비공개, 별명 기억, 새 CCTV만, 내 방 지키기, 새 폰 로그인, 비밀번호 변경, 나가기, 제한')
+ console.log('PASS · 가입 없이 방 만들기, 캐릭터 만들기·꾸미기, 동네 고르기, 방명록 쓰기·답글·떼기, 장난 뒤 한마디·도망가기, 흔적 공유·이름 비공개, 별명 기억, 새 CCTV만, 내 방 지키기, 새 폰 로그인, 비밀번호 변경, 나가기, 제한')
 }finally{await b.close();rmSync(tmp,{recursive:true,force:true})}

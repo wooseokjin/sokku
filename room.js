@@ -204,8 +204,9 @@ function setView(where,when){
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // 방 안에서 움직이는 자리. 손님이 오면 주인이 비켜 주고, 치즈냥은 앞으로, 코기는 옆으로 간다.
-const spot={owner:100,cat:[59,263],dog:150}
-const targets={rock:[50,122],dog:[122,76],snack:[44,122],gift:[120,76],poop:[128,76],clean:[124,72],note:[122,74]} // 손님, 주인
+const spot={owner:100,cat:[59,263],dog:[150,268]}
+// 둘이 설 때는 오른쪽으로 비켜서 왼쪽 냉장고 문과 손잡이가 보이게 한다.
+const targets={rock:[42,114],dog:[150,104],snack:[34,114],gift:[146,102],poop:[150,104],clean:[148,100],note:[146,102]} // 손님, 주인
 const notesAt=i=>[78+i*6,149+i*7%5]
 function fridge(open){
  ell(73,217,14,2,'#82464444')
@@ -218,6 +219,21 @@ function sticky(x,y,i){r(x+1,y+1,9,9,'#80597866');box(x,y,9,9,[Y,B,'#9be3cf',F][
 function dung(x,y){tile(x-6,y-10,'......kk......./.....kdkk....../....kdddk....../...kdddddk...../..kkkkkkkkk..../.kdhdddddddk.../kdddkdddkdddk../kdddwdddwdddk../.kkkkkkkkkkk...')}
 function present(x,y){box(x-8,y-13,17,14,R);box(x-9,y-15,19,5,B);r(x-1,y-14,3,14,Y);heart(x-3,y-21)}
 function pudding(x,y){round(x-6,y-9,13,10,'#ffe28a');r(x-5,y-8,11,3,D);r(x-1,y-11,3,3,R)}
+
+// 장난 아이콘. 방명록 쪽지에 붙는 작은 도트 그림.
+const badges={
+ rock:()=>petRock(11,19),poop:()=>dung(11,20),gift:()=>present(11,21),snack:()=>pudding(11,17),
+ dog:()=>tile(3,4,'.kk........kk./khhk......khhk/khBhkkkkkkhBhk/khhhhwwwwhhhhk/khhhwwwwwwhhhk/khkkhwwwwhkkhk/khkkwwwwwwkkhk/kBBwwwkkwwwBBk/.kwwwwkkwwwwk./..kwwwBBwwwk../...kkkkkkkk...',{B}),
+ clean:()=>{for(let i=0;i<12;i++)r(16-i*.5,1+i,2,1,i%5?T:K);round(4,12,12,9,Y);r(5,15,10,1,D);for(const x of [7,10,13])r(x,17,1,3,H);shine(4,6)}
+}
+const icons={}
+function icon(a){
+ if(!icons[a]){
+  const old=g,c=document.createElement('canvas');c.width=c.height=22;g=c.getContext('2d');badges[a]();g=old
+  icons[a]='<img class="icon" alt="" src="'+c.toDataURL()+'">'
+ }
+ return icons[a]
+}
 
 // v: look 방 주인(없으면 null), guest 손님 모습, here 손님이 이미 방에 있음, action·phase 지금 장면, items 남은 흔적, stuck 포스트잇 수
 function paint(t,v){
@@ -243,21 +259,25 @@ function paint(t,v){
  for(let i=0;i<14;i++){let a=i*39+t*4;let x=15+((a*1.5)%165),y=49+(i*31+t*5)%230
   r(x,y,2,1,'#fff7c6');r(x+1,y+1,2,1,'#ffb5ab')}
 
- const busy=!!action,pair=busy||here,[there,aside]=busy?targets[action]:[124,here?76:100]
+ const busy=!!action,pair=busy||here,[there,aside]=busy?targets[action]:[150,here?104:100]
  const go=(k,to)=>spot[k]=quiet?to:Math.abs(to-spot[k])<.6?to:spot[k]+(to-spot[k])*.16
- go('owner',aside);go('dog',pair?164:150)
+ go('owner',aside);const dog=pair?[170,293]:[150,268];spot.dog=quiet?dog:spot.dog.map((n,i)=>n+(dog[i]-n)*.16)
  const cat=pair?[66,293]:[59,263];spot.cat=quiet?cat:spot.cat.map((n,i)=>n+(cat[i]-n)*.16)
  if(items.clean)for(const [x,y] of [[52,240],[87,281],[134,247],[178,250],[70,226]])if(quiet||Math.sin(t*3+x)>-.3)shine(x,y)
  if(look)person(look,spot.owner,257,t)
  if(guest&&pair){
   let x=there
   if(busy){
-   const from=here?124:236,u=quiet?1:Math.min(1,phase*4.5,(1-phase)*5)
+   const from=here?150:236,u=quiet?1:Math.min(1,phase*4.5,(1-phase)*5)
    x=from+(there-from)*Math.max(0,u)
    if(action==='clean'&&u===1)x+=Math.round(Math.sin(t*5)*9)
   }
   const step=busy&&!quiet&&x!==there&&action!=='clean'?Math.abs(Math.round(Math.sin(t*14)*2)):0
-  person(guest,x,257-step,t+.7)
+  if(v.run>=0){ // 후다닥
+   x=150+v.run*v.run*95
+   for(let i=0;i<3;i++)ell(x-22-i*9,256-(i%2)*3,4-i,3-i,'#fff6dccc')
+   person(guest,x,257-Math.abs(Math.round(Math.sin(t*22)*4)),t)
+  }else person(guest,x,257-step,t+.7)
   if(busy&&phase>.22&&phase<.8){
    if(action==='snack')pudding(x+21,250)
    if(action==='note')sticky(x+17,228,stuck)
@@ -266,11 +286,11 @@ function paint(t,v){
  }
  pal(0,...spot.cat,t+2)
  petRock(27,280)
- const dx=spot.dog+Math.round((pair?3:11)*Math.sin(t*1.3))
- ell(dx,268,15,3,'#78473f44')
- g.drawImage(doggie,dx-18,234+Math.round(Math.sin(t*5)))
- if(items.dog)heart(dx-3,228+Math.round(Math.sin(t*4)))
- if(items.gift)present(103,291)
+ const dx=Math.round(spot.dog[0])+Math.round((pair?2:11)*Math.sin(t*1.3)),dy=Math.round(spot.dog[1])
+ ell(dx,dy,15,3,'#78473f44')
+ g.drawImage(doggie,dx-18,dy-34+Math.round(Math.sin(t*5)))
+ if(items.dog)heart(dx-3,dy-40+Math.round(Math.sin(t*4)))
+ if(items.gift)present(108,293)
  if(items.poop)dung(132,293)
  for(let i=0;i<2;i++)if(Math.sin(t*2+i*4)>.3)shine(61+i*79,47+i*6)
  if(fade){
@@ -285,7 +305,7 @@ function touched(x,y,v){
  if(near(158,188,18,36))return 'bunny'
  if(near(27,280,12,18))return 'rock'
  if(near(...spot.cat,18,36))return 'cat'
- if(near(spot.dog,268,20,34))return 'dog'
+ if(near(...spot.dog,20,34))return 'dog'
  if(v.look&&near(spot.owner,257,22,64))return 'owner'
  if(near(73,217,12,46))return 'fridge'
  return y<148?'window':''

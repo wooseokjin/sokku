@@ -37,6 +37,7 @@ function enter($id,$only=false){
 function nick($n){return is_string($n)&&trim($n)!==''&&preg_match('/^[^\p{Cc}]{1,10}$/uD',$n);}
 // 모습은 숫자 여섯 개. 부품 수는 maker.js와 같아야 한다(check-server.mjs가 비교).
 const PARTS=[20,20,12,26,26,6];
+const TRICKS=['rock','dog','snack','poop','gift','clean'];
 // 창밖 동네. 이름은 places.js와 같아야 한다.
 const REGIONS=['sea','city','country','snow'];
 const LOOKS=[[1,0,0,9,1,0],[2,1,1,14,4,0],[11,3,1,7,0,1],[4,4,1,8,15,0],[6,19,1,9,2,0]];
@@ -58,8 +59,8 @@ function words($t,$min){
 }
 function notes($id){
     $out=[];
-    foreach(run('SELECT seq,n,look,t,at,reply FROM notes WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_ASSOC) as $v)
-        $out[]=['seq'=>(int)$v['seq'],'n'=>$v['n'],'look'=>shape($v['look']),'t'=>$v['t'],'day'=>date('n/j',$v['at']),'reply'=>$v['reply']];
+    foreach(run('SELECT seq,n,look,t,at,reply,a FROM notes WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_ASSOC) as $v)
+        $out[]=['seq'=>(int)$v['seq'],'n'=>$v['n'],'look'=>shape($v['look']),'t'=>$v['t'],'day'=>date('n/j',$v['at']),'reply'=>$v['reply'],'a'=>$v['a']];
     return $out;
 }
 function run($sql,$args=[]){
@@ -106,6 +107,11 @@ try{
         // 예전 방은 모두 바다마을에서 시작한다.
         try{$db->exec("ALTER TABLE rooms ADD COLUMN region TEXT DEFAULT 'sea'");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
         $db->exec('PRAGMA user_version=2');
+    }
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()<3){
+        // 장난 뒤에 쓴 방명록의 꼬리표. 예전 글과 그냥 쓴 글은 비어 있다.
+        try{$db->exec('ALTER TABLE notes ADD COLUMN a TEXT');}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
+        $db->exec('PRAGMA user_version=3');
     }
     if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
@@ -196,7 +202,7 @@ try{
         // 방문객에게는 남은 흔적만 준다. 누가 언제 했는지는 주인의 CCTV에만 있다.
         if($op==='view')out(['room'=>$room,'hasMine'=>(bool)$mine,'nick'=>$mine?$mine['name']:'','look'=>$mine?$mine['look']:null,'notes'=>notes($id),'marks'=>run('SELECT a FROM visits WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_COLUMN)]);
         if($op==='note')$text=words($p['t']??null,1);
-        elseif(!in_array($p['a']??'', ['rock','dog','snack','poop','gift','clean'],true))fail();
+        if(($op==='visit'||isset($p['a']))&&!in_array($p['a']??'',TRICKS,true))fail();
     }elseif($op!=='create'||!look($p['look']??null))fail();
     if(!nick($n))fail();
     if($op==='create')$region=region($p['region']??'sea');
@@ -216,7 +222,7 @@ try{
     run('DELETE FROM visits WHERE id=? AND seq NOT IN (SELECT seq FROM visits WHERE id=? ORDER BY seq DESC LIMIT 40)',[$id,$id]);
     if($op==='note'){
         $pin=bin2hex(random_bytes(12));
-        run('INSERT INTO notes(id,n,look,t,at,reply,pin) VALUES(?,?,?,?,?,?,?)',[$id,$n,$as,$text,time(),'',hash('sha256',$pin)]);
+        run('INSERT INTO notes(id,n,look,t,at,reply,pin,a) VALUES(?,?,?,?,?,?,?,?)',[$id,$n,$as,$text,time(),'',hash('sha256',$pin),$p['a']??null]);
         $seq=(int)$db->lastInsertId();
         run('DELETE FROM notes WHERE id=? AND seq NOT IN (SELECT seq FROM notes WHERE id=? ORDER BY seq DESC LIMIT 100)',[$id,$id]);
         $db->commit();
