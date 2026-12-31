@@ -30,6 +30,19 @@ small{display:block;font:14px/1.55 sans-serif;margin:8px 0;word-break:keep-all}
 #rec{position:absolute;top:9%;left:6%;color:white;background:#2b193ad9;padding:5px;font:12px monospace}
 #log{font-size:13px;margin:8px;background:#352340ac;padding:10px;border-radius:8px;line-height:1.8}
 @media(max-width:480px){main{width:98vw}#scene{margin:45px auto 24px}nav{gap:9px}.gold{min-width:178px;font-size:16px}button{font-size:14px}}
+body{background:linear-gradient(#312165,#7054b5 29%,#df88bb 57%,#ffc39a 80%,#ffdcb7) fixed}
+h1{color:#fff8d6;font-size:clamp(32px,7vw,52px);overflow-wrap:anywhere}
+h1.welcome{font-size:clamp(54px,13vw,82px);letter-spacing:3px;color:#fff6cc;text-shadow:0 4px #f68b9a,0 8px #482650,4px 0 #482650,-4px 0 #482650,0 -3px #482650}
+h1.welcome:before,h1.welcome:after{content:'✦';display:inline-block;font:28px sans-serif;color:#ffda72;margin:0 15px;vertical-align:middle;text-shadow:0 3px #61386d}
+p{margin:16px auto;font-size:clamp(15px,3vw,18px)}
+#scene{margin:54px auto 20px}
+#say{font-size:clamp(12px,3vw,16px);top:-32px}
+.gold{background:#ffe074;box-shadow:inset 0 4px #fff5bb,inset 0 -5px #ffae51,0 5px #482650;border-radius:16px}
+[data-do=create]{font-size:20px;min-width:224px}
+[data-do=create]:after{content:' ▶';font-size:14px;color:#aa4b41}
+.link{margin-top:15px}
+#more .link{background:#492851bf;border-radius:22px;padding:9px 17px}
+@media(max-height:700px){main{padding:10px 0}h1.welcome{font-size:40px}#scene{margin:40px auto 6px}}
 </style>
 <canvas id="sky"></canvas>
 <main><h1></h1><p></p><div id="scene"><div id="say"></div><canvas id="room" width="192" height="128" aria-label="노을이 보이는 방과 반려돌, 강아지"></canvas><div id="rec" hidden></div></div>
@@ -537,27 +550,45 @@ function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function b(x,y,w,h,c){r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,c)}
 function sky(){
  const a=$('#sky'),s=a.getContext('2d'),w=a.width=Math.ceil(innerWidth/3),h=a.height=Math.ceil(innerHeight/3)
- for(let i=1;i<w;i++){
-  const x=i*47%w,y=Math.floor((Math.sin(i*913)+1)*h*.42)
+ for(let i=1;i<w*.85;i++){
+  const x=Math.floor(w*((i*.61803)%1)),y=Math.floor(((Math.sin(i*913)*4521)%1+1)%1*h*.66)
   s.fillStyle=i%3?'#ffefbb99':'#fff8da';s.fillRect(x,y,1,1)
   if(i%17===0){s.fillRect(x-1,y,3,1);s.fillRect(x,y-2,1,5)}
  }
  const x=Math.floor(w*.16),y=Math.floor(h*.14)
  for(let i=-9;i<=9;i++){let j=Math.round(Math.sqrt(81-i*i));s.fillStyle=milk;s.fillRect(x-j,y+i,Math.min(j*2,Math.max(0,Math.round(j+4-Math.sqrt(Math.max(0,81-(i+4)**2))))),1)}
+ // Layered cotton candy clouds
+ for(let k=0;k<9;k++){
+  const left=k%2? w-12:12,base=Math.round(h*(.22+.078*k))
+  for(let layer=0;layer<3;layer++){
+   s.fillStyle=['#fff1d9aa','#ffbaca90','#9b6dc56b'][layer]
+   for(let i=-48;i<48;i+=2){
+    const v=Math.max(0,12-Math.abs(i*.3)+3*Math.cos(i*.31+k))
+    s.fillRect(left+i,base-Math.floor(v)+layer*2,2,Math.ceil(v))
+   }
+  }
+ }
  for(let j=0;j<3;j++)for(let i=0;i<w;i+=3){
   const t=h-16-(2-j)*14-Math.round(5*Math.sin(i*.063+j)+4*Math.cos(i*.1))
   s.fillStyle=['#bb88b0','#946ca3','#614780'][j];s.fillRect(i,t,3,h)
   if(j===1&&i%9===0){s.fillRect(i,t-9,8,15);s.fillStyle='#f7bc8f';s.fillRect(i+1,t-7,2,2)}
  }
+ for(let i=-4;i<w;i+=23){
+  const y=h-14-Math.round(6*Math.sin(i))
+  s.fillStyle='#473467';s.fillRect(i,y,19,24)
+  for(let m=0;m<7;m++)s.fillRect(i+m-2,y-m,23-m*2,1)
+  s.fillRect(i+14,y-7,3,6)
+  for(let m=0;m<3;m++){s.fillStyle=m===1?'#cc83aa':'#ffca82';s.fillRect(i+3+m*5,y+3,3,4)}
+ }
 }
 sky();addEventListener('resize',sky)
 const pet=DeskPals.draw(1,0,1,'desk')
-function paint(t,look,action,phase,visitor,items){
+function paint(t,look,action,phase,visitor,items,welcome){
  g.clearRect(0,0,192,128)
  r(9,122,174,4,'#482c6855')
  b(4,5,184,116,wood);b(6,3,180,113,'#ffb779')
- r(9,8,174,63,'#f7b171');r(9,9,174,6,'#e69364')
- for(let i=10;i<182;i+=6)r(i,15,1,52,'#f3a269')
+ r(9,8,174,63,'#ffcfaf');r(9,9,174,6,'#f3a186')
+ for(let i=10;i<182;i+=6)r(i,15,2,52,'#ffc0a1')
  for(let y=69;y<114;y+=9){
   r(8,y,176,9,'#ad5449');r(8,y,176,8,'#db8154');r(8,y,176,1,'#f2a465')
   for(let x=10+y%4*10;x<182;x+=38)r(x,y,1,8,'#a75846')
@@ -611,22 +642,61 @@ function paint(t,look,action,phase,visitor,items){
   r(98-len,96+i,len*2,1,Math.abs(i)>9?'#7c4b58':'#fff0b6')
   if(Math.abs(i)<9)r(104-len,96+i,len*2-12,1,'#dd7867')
  }
- for(let x of [64,80,96,112,128]){r(x,95,5,1,gold);r(x+2,93,1,5,gold)}
+ function heart(x,y,c){
+  r(x+1,y,2,1,c);r(x+4,y,2,1,c);r(x,y+1,7,2,c)
+  for(let j=1;j<=3;j++)r(x+j,y+j+2,7-2*j,1,c)
+ }
+ for(let x of [64,80,96,112,128])heart(x,94,'#ffdc9a')
+ heart(122,45,'#ff90ac');heart(165,58,'#fb838e')
+ for(let x=22;x<85;x+=8){r(x,54,3,2,'#ff89a0');r(x+1,53,1,1,milk)}
+ for(let x=12;x<180;x+=11){
+  const y=10+Math.round(Math.abs(Math.sin((x-11)*.055))*6)
+  if(Math.sin(t*.003+x)>.3){r(x-4,y-4,8,8,'#fffa9b45');r(x-1,y,2,2,'#fffedf')}
+ }
  plant(18,94)
- const px=51+Math.round(13*Math.sin(t*.0015))
- g.drawImage(pet,px,84+Math.round(Math.sin(t*.007)))
+ const px=45+Math.round(9*Math.sin(t*.0015))
+ g.drawImage(pet,px-9,73+Math.round(Math.sin(t*.007)),pet.width*2,pet.height*2)
  b(136,91,15,8,'#99839b');b(139,88,9,7,'#b2a0bb');r(137,92,13,6,'#ad9cb7');r(140,93,1,2,ink);r(146,93,1,2,ink)
  function person(a,x,y){
   r(x+3,y+27,18,2,'#77374377');r(x+5,y+25,5,3,ink);r(x+14,y+25,5,3,ink)
   g.drawImage(OfficePixels.body(a),x,y+Math.round(Math.sin(t*.004)))
  }
- person(look,76,57)
- if(action){let end={rock:110,dog:px+15,poop:46,snack:147,gift:96,clean:60}[action]
+ if(welcome){
+  g.save();g.translate(92,94+Math.round(Math.sin(t*.004)))
+  r(-17,1,35,3,'#8c494b88')
+  const white='#fff9e6',pink='#ff9ab1'
+  function oval(x,y,w,h,c){
+   for(let j=-h;j<=h;j++){const d=Math.round(w*Math.sqrt(1-(j/(h+.25))**2));r(x-d,y+j,2*d+1,1,c)}
+  }
+  for(let i of [-1,1]){
+   const x=i*8
+   oval(x,-35,5,12,ink);oval(x,-35,4,11,white);oval(x,-36,2,8,pink)
+  }
+  oval(0,-8,12,10,ink);oval(0,-8,11,9,'#f68286')
+  for(let i of [-1,1]){oval(i*8,0,5,3,ink);oval(i*8,0,4,2,white)}
+  oval(0,-21,18,14,ink);oval(0,-21,17,13,white)
+  for(let i of [-1,1]){
+   oval(i*11,-17,4,2,pink)
+   if(t%3700<170)r(i*7-2,-21,4,1,ink)
+   else{oval(i*7,-21,2,3,ink);r(i*7-1,-23,2,2,white)}
+   const y=i===1?-10+Math.round(2*Math.sin(t*.01)):-7
+   oval(i*13,y,4,4,ink);oval(i*13,y,3,3,white)
+  }
+  r(-1,-19,3,2,ink);r(0,-17,1,2,ink);r(-3,-16,2,1,ink);r(2,-16,2,1,ink)
+  heart(-3,-6,white);heart(21,-35+Math.round(2*Math.sin(t*.005)),'#ea486b')
+  g.restore()
+ }else{
+  const scale=action?1.5:2,base=action?82:94
+  r(92-9*scale,base,18*scale,3,'#77374366')
+  for(const x of [-7,2])b(92+x*scale,base-2*scale,5*scale,3*scale,'#604051')
+  g.drawImage(OfficePixels.body(look),92-12*scale,base-26*scale+Math.round(Math.sin(t*.004)),24*scale,26*scale)
+ }
+ if(action){let end={rock:110,dog:px+15,poop:46,snack:147,gift:112,clean:60}[action]
  const u=Math.min(1,phase*4,(1-phase)*5)
  person(visitor,Math.round(171+(end-171)*u),Math.round(82-u*6+Math.sin(phase*28)*2))}
  if(items.poop){b(42,99,13,6,'#8c4737');b(45,96,8,5,'#aa5840');r(48,94,3,4,ink);r(46,101,1,2,milk);r(51,101,1,2,milk)}
  if(items.gift){b(109,94,14,12,'#ec5264');b(108,92,16,5,'#ff8e71');r(115,92,3,13,gold);b(111,89,5,4,gold);b(117,89,5,4,gold)}
- if(items.dog){r(px+4,79,7,3,'#ee3359');r(px+6,81,3,3,'#ee3359');r(px+7,84,1,1,'#ee3359')}
+ if(items.dog)heart(px+4,65,'#ee3359')
  if(items.snack){b(157,52,20,23,'#67507a');r(158,62,17,2,milk);b(174,52,8,23,milk)}
  if(items.clean)for(let x of [33,58,105,137,164]){r(x,84+x%19,5,1,milk);r(x+2,82+x%19,1,5,milk)}
 }
@@ -697,6 +767,7 @@ function render(remote){
  records=data.visits['v'+room.id]||[]
  idle()
  $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
+ $('h1').classList.toggle('welcome',!guest&&!owner)
  $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?'나만의 작은 픽셀 세상':'나만의 작은 픽셀 세상'
  say(owner?(records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?'주인 없을 때가 제일 재밌어.':'내가 먼저 이사 와 있었어!')
  $('nav').innerHTML=guest?button('trick','장난치기','gold'):owner?button('invite','친구 초대','gold')+button('cctv','어젯밤 CCTV'):button('create','내 방 만들기','gold')
@@ -774,7 +845,7 @@ function frame(t){
   }
   if(phase>=1){next();phase=0}
  }
- paint(t,looks[room.look],acting?.a,Math.max(0,phase),looks[1+(acting?.n.length||0)%4],items)
+ paint(t,looks[room.look],acting?.a,Math.max(0,phase),looks[1+(acting?.n.length||0)%4],items,!owner&&!guest)
  setTimeout(()=>requestAnimationFrame(frame),55)
 }
 form.onsubmit=async e=>{

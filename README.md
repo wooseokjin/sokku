@@ -1,4 +1,6 @@
-# 소꾸 BG01 서버판
+# 소꾸 SOKKU
+
+작업을 시작하기 전에 [공통 인계](START-HERE.md)와 [작업판](COLLAB.md)을 읽어 주세요.
 
 업로드는 public 안의 index.html과 api.php만 같은 HTTPS 경로 /sokku/ 에 넣는다. 기존 단일 파일은 파일로 열 때만 오프라인 시안이며 예전 방은 이관하지 않는다. 앱 변경 후 node build.mjs로 HTML 재생성. public/api.php는 서버 원본이라 public을 지우지 않는다.
 

@@ -30,6 +30,19 @@ small{display:block;font:14px/1.55 sans-serif;margin:8px 0;word-break:keep-all}
 #rec{position:absolute;top:9%;left:6%;color:white;background:#2b193ad9;padding:5px;font:12px monospace}
 #log{font-size:13px;margin:8px;background:#352340ac;padding:10px;border-radius:8px;line-height:1.8}
 @media(max-width:480px){main{width:98vw}#scene{margin:45px auto 24px}nav{gap:9px}.gold{min-width:178px;font-size:16px}button{font-size:14px}}
+body{background:linear-gradient(#312165,#7054b5 29%,#df88bb 57%,#ffc39a 80%,#ffdcb7) fixed}
+h1{color:#fff8d6;font-size:clamp(32px,7vw,52px);overflow-wrap:anywhere}
+h1.welcome{font-size:clamp(54px,13vw,82px);letter-spacing:3px;color:#fff6cc;text-shadow:0 4px #f68b9a,0 8px #482650,4px 0 #482650,-4px 0 #482650,0 -3px #482650}
+h1.welcome:before,h1.welcome:after{content:'✦';display:inline-block;font:28px sans-serif;color:#ffda72;margin:0 15px;vertical-align:middle;text-shadow:0 3px #61386d}
+p{margin:16px auto;font-size:clamp(15px,3vw,18px)}
+#scene{margin:54px auto 20px}
+#say{font-size:clamp(12px,3vw,16px);top:-32px}
+.gold{background:#ffe074;box-shadow:inset 0 4px #fff5bb,inset 0 -5px #ffae51,0 5px #482650;border-radius:16px}
+[data-do=create]{font-size:20px;min-width:224px}
+[data-do=create]:after{content:' ▶';font-size:14px;color:#aa4b41}
+.link{margin-top:15px}
+#more .link{background:#492851bf;border-radius:22px;padding:9px 17px}
+@media(max-height:700px){main{padding:10px 0}h1.welcome{font-size:40px}#scene{margin:40px auto 6px}}
 </style>
 <canvas id="sky"></canvas>
 <main><h1></h1><p></p><div id="scene"><div id="say"></div><canvas id="room" width="192" height="128" aria-label="노을이 보이는 방과 반려돌, 강아지"></canvas><div id="rec" hidden></div></div>
