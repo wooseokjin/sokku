@@ -32,7 +32,7 @@ function keepLook(a){guestLook=a;try{localStorage.setItem(lookKey,JSON.stringify
 // 꾸미기 화면. 방이 그대로 미리보기가 된다. use: create 첫 이사, wear 내 방 꾸미기, mask 놀러 온 내 모습
 let draft=null,draftRegion='sea',tab=-1,editing=''
 let draftDecor='00000',decorTab=-1
-let draftLayout,layoutTab=-1
+let draftLayout,layoutTab=-1,draftProps,chosenProp=0
 const arranging=()=>!!editing&&layoutTab>=0&&layoutTab<2
 const editor=$('#editor')
 function maker(use,look,where,name){
@@ -40,20 +40,21 @@ function maker(use,look,where,name){
  editing=use;draft=lookOf(look).slice();draftRegion=where;tab=-1
  draftDecor=use==='create'?'00000':decorOf(room.decor)
  draftLayout=layoutOf(use==='create'?null:room.layout)
+ draftProps=propsOf(use==='create'?null:room.props);chosenProp=0
  $('[data-do=layout]').hidden=$('[data-do=interior]').hidden=use==='mask'
  $('#pill').textContent='‹ '+{create:online&&!login?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
  $('#places').hidden=use==='mask'
  editor.elements.nick.value=name
  editor.elements.nick.required=use!=='mask'
  editor.elements.nick.placeholder=use==='mask'?'별명 (생략 가능)':'내 별명'
- $('#move').textContent=use==='create'?'이사하기 ▶':'이걸로 할래'
+ $('#move').textContent=use==='create'?'이사하기 ▶':'저장하기'
  $('#oops').textContent='';$('#have').hidden=use!=='create'||!online||!!login
  $('main').classList.add('edit')
  pickRegion();switchShelf(false);scrollTo(0,0)
 }
 function leaveMaker(){
  if(!editing)return
- $('#handles').hidden=true;drag=null;editing='';$('main').classList.remove('edit');refresh()
+ $('#handles').hidden=true;drag=null;pad.style.touchAction='manipulation';editing='';$('main').classList.remove('edit');refresh()
 }
 function pickRegion(){
  document.querySelectorAll('#places button').forEach(b=>{const on=b.dataset.do==='region:'+draftRegion;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})
@@ -80,6 +81,7 @@ const finishes=[
 ]
 function switchShelf(interior,placing=false){
  layoutTab=placing?0:-1
+ $('#shelf').classList.remove('props')
  editor.classList.toggle('placing',placing)
  $('#hint').hidden=!placing
  $('#handles').hidden=!placing
@@ -106,13 +108,13 @@ function showFinishes(){
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===decorTab))
  const shelf=$('#shelf')
  shelf.innerHTML=names.map((name,i)=>'<button type="button" data-do="finish:'+i+'" aria-pressed="'+(i===selected)+'"><canvas width="80" height="64"></canvas>'+name+'</button>').join('')
- const crop=[[0,39,30,24],[91,171,30,24],[0,276,35,28],[13,221,170,73],[138,183,25,20]][decorTab]
+ const crop=[[11,109,25,20],[126,118,30,24],[85,176,35,28],[13,221,170,73],[8,37,65,52]][decorTab]
  shelf.querySelectorAll('canvas').forEach((cv,i)=>{
   const style=String(i).repeat(5)
-  if(!swatches[i])swatches[i]=bake(()=>{frame(style);furniture(style);drawBed(0,i)})
+  if(!swatches[i])swatches[i]=bake(()=>studioFrame(style))
   const c=cv.getContext('2d');c.imageSmoothingEnabled=false
   if(decorTab===3)c.drawImage(bake(()=>drawRug(i)),...crop,0,13,80,38)
-  else c.drawImage(swatches[i],...crop,0,0,80,64)
+  else c.drawImage(decorTab===4?studioPiece(0,0,i):swatches[i],...crop,0,0,80,64)
  })
 }
 function chooseDecor(style){
@@ -129,29 +131,33 @@ document.querySelectorAll('#places canvas').forEach((cv,i)=>{
 })
 
 // 가구는 화면 크기와 관계없이 방 그림의 200×304 좌표로 저장한다.
-const options=[['침대','원목','토끼','별빛 캐노피'],['책상','라디오','컴퓨터','식물장'],['반려동물',...petNames]]
+const options=[['침대','원목','토끼','별빛 캐노피'],['책상','라디오','컴퓨터','식물장'],['반려동물',...petNames],['소품',...propNames]]
 const handles=[...document.querySelectorAll('#handles button')]
 function showLayout(tab){
  layoutTab=tab
  const [category,...names]=options[tab]
  $('#handles').hidden=!arranging()
+ $('#tap').style.touchAction=tab===3?'none':'manipulation'
+ for(const k of ['store','rotate'])$('[data-do='+k+']').hidden=tab!==3
  $('#hint span').textContent=arranging()?'가구를 잡고 원하는 곳으로 끌어봐!':'같이 살 친구 한 마리를 골라 줘.'
  $('[data-do=swap]').hidden=!arranging()
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
  const shelf=$('#shelf')
+ shelf.classList.toggle('props',tab===3)
+ if(tab===3)return showProps()
  shelf.innerHTML=names.map((name,i)=>'<button type="button" data-do="model:'+i+'" aria-pressed="'+(draftLayout[tab]===i)+'"><canvas width="80" height="80"></canvas>'+name+'</button>').join('')
  shelf.querySelectorAll('canvas').forEach((cv,i)=>{
   const c=cv.getContext('2d');c.imageSmoothingEnabled=false
-  if(tab===0)c.drawImage(piece(0,i,+draftDecor[4]),128,130,72,108,17,0,46,80)
-  if(tab===1)c.drawImage(piece(1,i,0),0,138,62,100,16,0,48,80)
+  if(tab<2)c.drawImage(studioPiece(tab,i,tab?0:+draftDecor[4]),0,12,80,84,0,0,80,80)
   if(tab===2)c.drawImage(i?pets[i-1][0]:doggie,4,4,72,72)
  })
  positionHandles()
 }
 function positionHandles(){
  handles.forEach((b,i)=>{
-  b.style.left=draftLayout[3+2*i]/2+'%'
-  b.style.top=draftLayout[4+2*i]/304*100+'%'
+  const [x,y]=itemAnchor(draftLayout,i)
+  b.style.left=x/2+'%'
+  b.style.top=y/304*100+'%'
   b.setAttribute('aria-pressed',i===layoutTab)
  })
 }
@@ -169,12 +175,15 @@ handles.forEach((b,i)=>{
   if(!arranging()||busy||drag||e.button!==0)return
   showLayout(i)
   const scale=200/$('#stage').getBoundingClientRect().width
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:draftLayout[3+i*2],v:draftLayout[4+i*2],scale}
+  const [u,v]=itemAnchor(draftLayout,i)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,u,v,scale}
   b.setPointerCapture(e.pointerId)
  }
  b.onpointermove=e=>{
   if(!arranging()||e.pointerId!==drag?.id||busy)return
-  movePiece(i,drag.u+(e.clientX-drag.x)*drag.scale,drag.v+(e.clientY-drag.y)*drag.scale)
+  const x=Math.max(31,Math.min(169,100+(drag.u-100+(e.clientX-drag.x)*drag.scale)/.61))
+  const side=Math.abs(x-100)/69
+  movePiece(i,x,200+(drag.v-180-21*side+(e.clientY-drag.y)*drag.scale)/(.93-.54*side))
  }
  b.onlostpointercapture=()=>{drag=null}
  b.onkeydown=e=>{
@@ -183,3 +192,61 @@ handles.forEach((b,i)=>{
   e.preventDefault();showLayout(i);movePiece(i,draftLayout[3+i*2]+delta[0],draftLayout[4+i*2]+delta[1])
  }
 })
+
+// 소품 카드를 누르면 빈자리에 꺼내고, 바닥의 표시를 누르거나 끌어 자리를 바꾼다.
+function showProps(){
+ const shelf=$('#shelf'),active=draftProps[chosenProp]
+ $('#hint span').textContent=propNames[chosenProp]+(active?' · 놓을 자리 선택':' · 보관 중')
+ for(const k of ['rotate','store'])$('[data-do='+k+']').disabled=!active
+ shelf.innerHTML=propNames.map((name,i)=>'<button type="button" data-do="prop:'+i+'" class="'+(draftProps[i]?'':'stored')+'" aria-pressed="'+(chosenProp===i&&!!draftProps[i])+'"><canvas width="50" height="56"></canvas>'+name+'</button>').join('')
+ shelf.querySelectorAll('canvas').forEach((cv,i)=>{
+  g=cv.getContext('2d');inPlace(25,45,draftProps[i]>10,()=>objectArt(i));g=screen2
+ })
+}
+function changeProp(value){
+ draftProps[chosenProp]=value
+ showProps()
+}
+function selectProp(i){
+ chosenProp=i
+ if(draftProps[i])return showProps()
+ changeProp(1+propSpots.findIndex((_,j)=>!draftProps.some(n=>n%10===j+1)))
+}
+function propAt(e){
+ const rect=$('#stage').getBoundingClientRect()
+ const x=(e.clientX-rect.left)*200/rect.width,y=(e.clientY-rect.top)*304/rect.height
+ let best=24,pos=0
+ propSpots.forEach(([a,b],i)=>{
+  const d=Math.hypot(a-x,b-y)
+  if(d<best){best=d;pos=i+1}
+ })
+ return pos
+}
+function dropProp(pos){
+ const from=draftProps[chosenProp],other=draftProps.findIndex(n=>n%10===pos)
+ if(!pos||!from||other===chosenProp)return
+ if(other!==-1)draftProps[other]+=from%10-pos
+ changeProp(from-from%10+pos)
+}
+const pad=$('#tap')
+pad.onpointerdown=e=>{
+ if(!editing||layoutTab!==3||busy||drag||e.button!==0)return
+ const rect=pad.getBoundingClientRect()
+ const x=(e.clientX-rect.left)*200/rect.width,y=(e.clientY-rect.top)*304/rect.height
+ // 겹치는 곳은 마지막으로 그린 앞쪽 소품을 잡는다.
+ let picked=-1
+ for(const j of propOrder){
+  const [a,b]=propSpots[j],i=draftProps.findIndex(n=>n%10===j+1)
+  if(i>=0&&Math.abs(a-x)<14&&b-y>=-3&&b-y<[30,45,26,28,39][i])picked=i
+ }
+ if(picked>=0){chosenProp=picked;showProps()}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,picked}
+ pad.setPointerCapture(e.pointerId)
+}
+pad.onpointermove=e=>{
+ if(editing&&layoutTab===3&&drag?.id===e.pointerId)drag.target=propAt(e)
+}
+pad.onpointerup=e=>{
+ if(layoutTab===3&&editing&&drag?.id===e.pointerId&&(drag.picked<0||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5))dropProp(propAt(e))
+}
+pad.onlostpointercapture=()=>{drag=null}

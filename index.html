@@ -15,20 +15,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 /* 방 */
 main{background:#fff8e7;width:100%;max-width:478px;height:100svh;position:relative;container-type:inline-size;display:flex;flex-direction:column}
-figure{position:relative;margin:0;flex:0 1 152cqw;min-height:104cqw;overflow:hidden;border-bottom:2px solid #553644}
-#stage{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:200/304}
+figure{position:relative;margin:0;flex:0 1 152cqw;min-height:104cqw;overflow:hidden;border-bottom:2px solid #553644;container-type:size;background:linear-gradient(#55beff,#cef5ff 55%,#79d5ff)}
+.night figure{background:linear-gradient(#25234f,#8263ae 55%,#494280)}.sunset figure{background:linear-gradient(#9382e0,#ffd588 55%,#ff9290)}
+#stage{position:absolute;aspect-ratio:200/304;left:50%;transform:translateX(-50%);width:min(100%,74cqh);bottom:clamp(-5cqh,100cqh - 152cqw,0px)}
 #view{width:100%;height:100%}
 #tap{position:absolute;inset:0;width:100%;height:100%;-webkit-tap-highlight-color:transparent}#tap:active{transform:none}
-header{position:absolute;top:0;padding-top:16cqw;width:100%;pointer-events:none}
-h1{font-size:8.6cqw;padding:0 13cqw;color:#fffdea;line-height:1.25;overflow-wrap:anywhere;text-shadow:0 .5cqw #ffc682,0 1cqw #5b3641,0 1.5cqw #69495033;-webkit-text-stroke:1.2cqw #493448;paint-order:stroke fill}
-h1.welcome{font-size:16cqw;padding:0;line-height:1.3;letter-spacing:-.035em;text-shadow:0 .8cqw #ffc682,0 1.5cqw #5b3641,0 2.2cqw #69495033;-webkit-text-stroke-width:1.35cqw}
+header{position:absolute;top:0;padding-top:3.2cqw;width:100%;pointer-events:none}
+h1{font-size:7cqw;padding:0 13cqw;color:#fffdea;line-height:1.25;overflow-wrap:anywhere;text-shadow:0 .5cqw #ffc682,0 1cqw #5b3641,0 1.5cqw #69495033;-webkit-text-stroke:1.2cqw #493448;paint-order:stroke fill}
+h1.welcome{font-size:10cqw;padding:0;line-height:1.3;letter-spacing:-.035em;text-shadow:0 .8cqw #ffc682,0 1.5cqw #5b3641,0 2.2cqw #69495033;-webkit-text-stroke-width:1.35cqw}
 header p{font-size:3.75cqw;margin-top:2.4cqw;color:#294465;-webkit-text-stroke:3px #fffbe8;paint-order:stroke fill}
 .sunset header p{color:#5a2b56;-webkit-text-stroke-color:#ffeedd}
 .night header p{color:#fff;-webkit-text-stroke-color:#3d2c58}
 #light{position:absolute;right:3%;top:2.6cqw;background:#fff9eb;border:2px solid;border-radius:50%;width:max(40px,10cqw);height:max(40px,10cqw);box-shadow:0 2px;display:grid;place-items:center;z-index:1}
 #light canvas{width:65%}
 #pill{position:absolute;left:3%;top:2.6cqw;z-index:1;background:#fffaec;border:2px solid;box-shadow:0 2px;border-radius:12px;padding:2.2cqw 3cqw;font-size:4cqw;display:none}
-#say{position:absolute;left:50%;transform:translate(-50%,-100%);top:59.5%;padding:1.9cqw 3cqw;background:#fffdf2;border:2px solid;border-radius:3cqw;font-size:max(12px,3.5cqw);white-space:nowrap;box-shadow:0 2px #493045;pointer-events:none}
+#say{position:absolute;left:50%;transform:translate(-50%,-100%);top:59.8%;padding:1.3cqw 2cqw;background:#fffdf2;border:2px solid;border-radius:3cqw;font-size:max(12px,3.5cqw);white-space:nowrap;box-shadow:0 2px #493045;pointer-events:none}
 #say:after{content:'';position:absolute;bottom:-1.4cqw;left:47%;width:2.3cqw;height:2.3cqw;background:#fffdf2;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
 /* 둘이 있을 때는 말풍선도 냉장고 오른쪽에서 시작한다 */
 .pair #say{left:44%;transform:translateY(-100%);width:max-content;max-width:53%;white-space:normal;word-break:keep-all;text-wrap:balance;line-height:1.35}
@@ -54,7 +55,8 @@ nav [data-do=resume]{font-size:clamp(12px,3.6cqw,15px);padding-inline:5px;flex-g
 /* 첫 이사와 꾸미기 */
 #editor{display:none}
 .edit #editor{display:block}.edit footer,.edit header,.edit #say{display:none}.edit #pill{display:block}
-.edit figure{flex:1 1 60cqw;min-height:66cqw;max-height:116cqw}.edit #stage{bottom:-9cqw}
+.edit figure{flex:1 1 60cqw;min-height:66cqw;max-height:116cqw}
+.edit #stage{width:min(100%,80cqh);bottom:clamp(-8cqh,100cqh - 152cqw,0px)}
 #editor{flex:0 0 auto;padding:10px 4cqw 12px;text-align:left}
 #places{display:flex;gap:6px;margin-bottom:10px}
 #places button{flex:1;border:2px solid #dac9ad;border-radius:11px;display:flex;gap:4px;align-items:center;justify-content:center;background:#fff;font-size:14px;padding:7px 0}
@@ -130,16 +132,12 @@ textarea{background:#fff2a6;resize:none;display:block;margin:12px 0 9px}
  figure{flex:none;height:152cqw}.edit figure{flex:none;height:104cqw}
 }
 @media(max-width:519px) and (max-height:700px){footer{padding-top:12px;padding-bottom:6px}#more{margin-top:5px}.gold{padding:10px 12px 12px}nav{gap:9px}#editor{padding-top:8px;padding-bottom:7px}#places,.line{margin-bottom:6px}#shelf{height:118px;margin:7px 0}#have{margin-top:2px}}
-@media(max-width:519px) and (max-height:640px){.edit #stage{bottom:-16.5cqw}}
 @media(max-width:519px) and (max-height:700px){
- .edit:has(.decorating) #stage{bottom:-4cqw}
- .edit:has(.decorating [data-do="decorTab:0"][aria-selected=true]) #stage{bottom:-35cqw}
  #shelf.interior{height:96px}
  #shelf.interior canvas{max-height:48px}
  #modes button,.line button{padding-inline:6px}
 }
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
-.edit:has(.placing) #stage{bottom:-4cqw}
 .placing #shelf{grid-template-columns:repeat(3,1fr)}
 .placing #shelf canvas{width:auto;height:clamp(42px,17cqw,70px)}
 .placing #places,.placing #label,.placing [data-do=dice]{display:none}
@@ -148,15 +146,19 @@ textarea{background:#fff2a6;resize:none;display:block;margin:12px 0 9px}
 #hint{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:7px;font-size:13px;color:#784034}
 #hint button{background:white;border:2px solid #67424b;border-radius:9px;padding:6px 8px}
 #handles{position:absolute;inset:0;pointer-events:none}
-#handles button{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;width:31%;height:22%;transform:translate(-50%,-100%);border:2px dashed white;border-radius:8px;box-shadow:0 0 0 1px #563748;user-select:none;-webkit-user-select:none}
-#handles button[aria-pressed=true]{border-color:#ffdb53;box-shadow:0 0 0 2px #452940}
-#handles button:after{content:"✥";position:absolute;top:-13px;left:calc(50% - 14px);border:2px solid #452940;background:#fff8e7;border-radius:9px;width:24px;font:18px/22px sans-serif}
-#handles button[aria-pressed=true]:after{background:#ffdb53}
+#handles button{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;width:27%;height:16%;transform:translate(-50%,-70%);user-select:none;-webkit-user-select:none}
+#handles button:after{content:"✥";position:absolute;top:-9px;left:calc(50% - 14px);border:2px solid #452940;background:#fff8e7;border-radius:9px;width:24px;font:18px/22px sans-serif}
+#handles button[aria-pressed=true]:after{background:#95f4c8;border-color:#12634e}
 #handles button:active{cursor:grabbing}
-@media(max-width:519px) and (max-height:700px){#handles button:after{top:auto;bottom:3px}}
 .line button,#modes button{padding-inline:6px}
 .line #label{font-size:11px}
 @media(max-width:359px){.line button,#modes button{padding-inline:4px;font-size:12px}.line #label{font-size:10px}#hint{font-size:12px}}
+#hint{gap:4px}#hint span{flex:1}#hint button{font-size:12px}
+.placing #shelf.props{grid-template-columns:repeat(5,1fr)}
+#shelf.props canvas{width:100%;height:auto}
+#shelf.props button{padding:1px;font-size:clamp(10px,3.1cqw,12px);white-space:nowrap}
+#shelf.props [aria-pressed=true]:after{background:#16855a}
+#shelf.props .stored{opacity:.68}
 </style>
 <main>
 <figure>
@@ -168,11 +170,11 @@ textarea{background:#fff2a6;resize:none;display:block;margin:12px 0 9px}
 </figure>
 <footer><nav></nav><div id="log" hidden></div><div id="more"></div></footer>
 <form id="editor"><div id="places" role="group" aria-label="동네"></div>
-<div id="hint" hidden><span></span><button type="button" data-do="swap">자리 교환</button></div>
+<div id="hint" hidden><span></span><button type="button" data-do="swap">자리 교환</button><button type="button" data-do="rotate" hidden>↔ 방향</button><button type="button" data-do="store" hidden>보관</button></div>
 <div class="line"><div id="modes"><button type="button" data-do="character">미니미</button><button type="button" data-do="interior">방 꾸미기</button><button type="button" data-do="layout">가구·펫</button></div><span id="label" role="status"></span><button type="button" data-do="dice">↻ 랜덤 코디</button></div>
 <div id="tabs" role="tablist"></div><div id="shelf"></div>
 <div class="row"><input name="nick" aria-label="내 별명" maxlength="10" autocomplete="off"><button class="gold" id="move"></button></div>
 <small id="oops" role="alert"></small><button type="button" id="have" data-do="login">로그인</button></form>
 </main>
 <dialog><form></form></dialog>
-<script src="office-pixels.js"></script><script src="desk-pals.js"></script><script src="buddies.js"></script><script src="room.js"></script><script src="places.js"></script><script src="closet.js"></script><script src="maker.js"></script><script src="book.js"></script><script src="app.js"></script></html>
+<script src="office-pixels.js"></script><script src="desk-pals.js"></script><script src="buddies.js"></script><script src="room.js"></script><script src="miniroom.js"></script><script src="places.js"></script><script src="closet.js"></script><script src="maker.js"></script><script src="book.js"></script><script src="app.js"></script></html>

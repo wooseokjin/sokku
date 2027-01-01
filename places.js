@@ -60,7 +60,7 @@ function landscape(){
  }else{for(let x of [26,58,137,165])pine(x,157,32)}
 }
 function motion(t){
- if(region<2){train(t);return}
+ if(region==='sea'||region==='city'){train(t);return}
  if(region==='country'){
  for(let j=0;j<4;j++){
  const a=t*.53+j*Math.PI/2

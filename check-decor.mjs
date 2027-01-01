@@ -52,21 +52,34 @@ try{
   assert.match(await p.evaluate(()=>lines[touched(...spot.pet,view)][0]),text)
  }
  await click(p,'layoutTab:0');await click(p,'model:2');await snap(p,'bed')
+ // 마름모꼴 바닥에서 저장 좌표 (143,269)에 해당하는 곳까지 끈다.
+ const scale=(await p.locator('#stage').boundingBox()).width/200
  const bed=p.locator('#handles button').first(),rect=await bed.boundingBox()
- await p.mouse.move(rect.x+40,rect.y+60);await p.mouse.down();await p.mouse.move(rect.x-10,rect.y+130,{steps:6});await p.mouse.up()
+ await p.mouse.move(rect.x+40,rect.y+60);await p.mouse.down();await p.mouse.move(rect.x+40-15.77*scale,rect.y+60+20.04*scale,{steps:6});await p.mouse.up()
  await click(p,'layoutTab:1');await click(p,'model:1');await snap(p,'desk')
  await click(p,'layoutTab:2');await click(p,'model:2');await snap(p,'pet')
  const plan=await p.evaluate(()=>layout)
  assert.deepEqual(plan,[2,1,2,143,269,31,233])
+ await click(p,'layoutTab:3');await click(p,'prop:3');await click(p,'prop:0')
+ await click(p,'store');assert.deepEqual(await p.evaluate(()=>props),[0,0,0,2,0])
+ await click(p,'prop:0');await click(p,'rotate')
+ const stage=await p.locator('#stage').boundingBox()
+ const point=(x,y)=>p.mouse.move(stage.x+stage.width*x/200,stage.y+stage.height*y/304)
+ await point(148,225);await p.mouse.down();await point(100,263);await p.mouse.up()
+ const things=[13,0,0,2,0]
+ assert.deepEqual(await p.evaluate(()=>props),things)
  await move(p,'소꾸');await p.waitForSelector('[data-do=invite]');assert(!await p.isVisible('dialog'));await p.reload();await p.waitForSelector('[data-do=invite]')
  assert.equal(await p.evaluate(()=>decor),'21232')
  assert.deepEqual(await p.evaluate(()=>layout),plan)
+ assert.deepEqual(await p.evaluate(()=>props),things)
  await click(p,'invite');const link=await p.inputValue('dialog input');await click(p,'close')
  const q=await phone(320,568);await q.goto(link);await q.waitForSelector('[data-do=trick]')
  assert.equal(await q.evaluate(()=>decor),'21232');await snap(q,'friend')
  assert.deepEqual(await q.evaluate(()=>layout),plan)
+ assert.deepEqual(await q.evaluate(()=>props),things)
  await click(q,'trick');assert.match(await q.innerText('[data-do="act:dog"]'),/토끼/);await click(q,'close')
- await click(p,'wear');await click(p,'layout');await click(p,'swap');await click(p,'undo')
+ await click(p,'wear');await click(p,'layout');await click(p,'swap');await click(p,'layoutTab:3');await click(p,'store');await click(p,'undo')
+ assert.deepEqual(await p.evaluate(()=>props),things)
  assert.deepEqual(await p.evaluate(()=>layout),plan)
  await click(p,'wear');await click(p,'interior');await choose(0,3);await click(p,'undo')
  assert.equal(await p.evaluate(()=>decor),'21232')
@@ -82,11 +95,15 @@ try{
  const base={n:'맥북',look:[1,2,9,21,21,1]}
  for(const decor of ['80000','0','00000x',[0,0,0,0,0]])assert.equal(raw('create',{...base,decor})[0],400)
  for(const layout of [[0,0,3,169,233,31,233],[0,1,1,169,233,169,233],[1,1,0,9,233,31,233],[],false])assert.equal(raw('create',{...base,layout})[0],400)
+ for(const props of ['x',[],[1,11,0,0,0],[20,0,0,0,0],[10,0,0,0,0]])assert.equal(raw('create',{...base,props})[0],400)
  const [,old,token]=raw('create',base)
  assert.equal(raw('view',{id:old.id})[1].room.decor,'00000')
+ assert.deepEqual(raw('view',{id:old.id})[1].room.props,[1,0,0,0,0])
+ assert.equal(raw('wear',{...base,props:things},token)[0],200)
  assert.equal(raw('wear',{...base,decor:'22222'})[0],400)
  assert.equal(raw('wear',{...base,decor:'03030'},token)[0],200)
  assert.equal(raw('wear',base,token)[0],200);assert.equal(raw('view',{id:old.id})[1].room.decor,'03030')
+ assert.deepEqual(raw('view',{id:old.id})[1].room.props,things)
  for(const [w,h] of [[320,568],[360,640],[1280,900]]){
   const t=await phone(w,h);await t.goto(url);await click(t,'create');await click(t,'interior')
   for(let i=0;i<5;i++){
@@ -102,7 +119,8 @@ try{
   await click(t,'layout');await snap(t,'layout'+w);await fits(t)
   if(w===320){
    const cd=await t.context().newCDPSession(t),d=await t.locator('#handles button').last().boundingBox()
-   for(const [type,dy] of [['touchStart',0],['touchMove',40],['touchEnd',40]]){
+   const shift=9.62*(await t.locator('#stage').boundingBox()).width/200
+   for(const [type,dy] of [['touchStart',0],['touchMove',shift],['touchEnd',shift]]){
     await cd.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:d.x+40,y:d.y+45+dy}]})
    }
    assert.equal(await t.evaluate(()=>layout[6]),258)
@@ -110,5 +128,5 @@ try{
   await click(t,'interior');await click(t,'decorTab:3');await snap(t,'room'+w);await fits(t)
   assert(await t.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.querySelector('#move').getBoundingClientRect().bottom<=innerHeight),w+' 높이')
  }
- assert.deepEqual(errors,[]);console.log('PASS 방 꾸미기·저장·취소·재방문·친구·장난·CCTV·권한·화면 폭')
+ assert.deepEqual(errors,[]);console.log('PASS 방 꾸미기·소품 이동과 방향·보관·저장·취소·재방문·친구·장난·CCTV·권한·화면 폭')
 }finally{await b.close();rmSync(tmp,{recursive:true,force:true})}

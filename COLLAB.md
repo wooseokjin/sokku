@@ -1,7 +1,8 @@
 # 소꾸 독립 작업판
 ## 지금 작업 중
-맥북 Codex 리라 BG27 · B안 구현. room.js, miniroom.js, app.js, maker.js, index.html, public/api.php, check*.mjs, README.md, SOKKU-NEXT.md, COLLAB.md, sokku.html, public/index.html.
+없음
 ## 인계
+맥북 Codex 리라 BG27 · [B안 입체 원룸](checks/7-mine.png) 구현. miniroom.js가 원룸과 가구를 그린다. 꾸미기 → 가구·펫 → 소품에서 소품 5종을 아홉 자리로 이동, 교환, 방향 전환, 보관할 수 있다. SQLite v6에 rooms.props 추가. 임시 v5 방의 소유권, 방명록, 가구와 기존 초대 주소 유지 확인. 맥북 로컬 DB 백업 후 갱신 및 무결성 확인. node build.mjs, node check.mjs, node check-decor.mjs, node check-server.mjs, php -l public/api.php 통과. 8765 로컬과 Chrome 터치 교환, 오프라인 초대 확인. 운영 업로드와 운영 검사는 하지 않음. 다음은 우군이 배치 확인 후 배포 시 비공개 DB 백업을 하고 public/api.php → public/index.html 순으로 업로드. 큰 가구와 소품은 일부 겹칠 수 있다. 2층집은 추후 요청 시 진행. [저장 규칙](SOKKU-NEXT.md) 참고.
 맥북 Codex 리라 BG26 · 우군이 B안 입체 원룸을 채택. [시안](samples/sokku-B.png)과 [계획](SOKKU-NEXT.md)을 먼저 확인. C안 2층집은 추후 선택형 집으로 보류. 이 시점은 문서와 시안만 반영. 다음은 BG27 방 그림, 가구 배치, 기존 데이터와 친구 동작 호환 검사. 이후 작업 기록이 있으면 최신 기록부터 확인.
 맥북 Codex 리라 BG25 · BG19~24 통합본을 방 꾸미기·가구·펫과 계정 개편으로 나눠 main에 반영. Git 저장소의 public 파일 2개가 BG23 업로드용 사본과 일치. node build.mjs, check.mjs, check-decor.mjs, check-server.mjs, PHP 문법과 git diff --check 통과. Mac 미사용 사본 정리 완료. 앞으로 app/sokku에서 작업하고 public의 두 파일만 사용한다. 운영 업로드는 우군 완료 보고, 운영 동작은 이번에 별도 검사하지 않음.
 맥북 Codex 리라 BG24 · BG19~23 작업을 Git 저장소 app/sokku에 통합. app.js, book.js, maker.js, room.js, index.html, public/api.php, 검사 3개, 안내 문서와 빌드 HTML 2개 반영. 앞으로 개발은 app/sokku에서, 업로드는 public/api.php와 public/index.html만 사용. 별도 배포 사본을 만들지 않는다. 로컬 DB는 Git 제외 경로로 이동해 무결성 확인. node build.mjs와 문법 검사, git diff --check 통과. 이전 전체 검사 통과본과 소스·산출물 일치, 8765에서 Chrome 첫 화면·로그인·회원가입·게스트 가구와 펫 화면 확인. 운영 배포와 Git 커밋·푸시 미실행.

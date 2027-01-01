@@ -23,7 +23,7 @@ const say=s=>$('#say').textContent=s
 let offer='',fled=false,fleeing=0
 let peek='',ready=false,first=true
 const nowTod=()=>todAt(new Date().getHours())
-const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod(),editing?draftDecor:decorOf(room?.decor),editing?draftLayout:layoutOf(room?.layout))
+const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod(),editing?draftDecor:decorOf(room?.decor),editing?draftLayout:layoutOf(room?.layout),editing?draftProps:propsOf(room?.props))
 const homes={sea:'바다마을',city:'도시 한복판',country:'시골마을',snow:'눈 내리는 산골'}
 // 청소하면 똥이 사라지고 냉장고가 닫힌다. 어지르면 반짝임이 사라진다. 선물은 남는다.
 function apply(set,a){if(a==='clean'){delete set.poop;delete set.snack}if(a==='poop'||a==='snack')delete set.clean;set[a]=true}
@@ -98,7 +98,7 @@ function render(remote){
  const id=q.get('r'),name=q.get('n'),l=q.get('l')||'',look=/^\d$/.test(l)?looks[l]:l.split('.').map(Number)
  const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looksOK(look)
  guest=!!remote||!!valid||id==='demo'
- room=remote||(valid?{id,name,look,decor:decorOf(q.get('d')),layout:layoutOf(q.get('f')),region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
+ room=remote||(valid?{id,name,look,decor:decorOf(q.get('d')),layout:layoutOf(q.get('f')),props:propsOf(q.get('p')),region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
  owner=!guest&&!!data.mine
  if(!live())notes=room.id==='demo'?(guest?demoNotes:[]):(data.notes||{})[room.id]||[]
  records=data.visits['v'+room.id]||[]
@@ -177,7 +177,7 @@ function confirmRemoval(){
 function trick(){
  pop('뭐 하고 갈까?',who()+'<small>별명과 장난이 방 주인 CCTV에 남아요.</small><div class="grid">'+Object.entries(tricks).filter(([k])=>k!=='note').map(([k,v])=>button('act:'+k,v[0])).join('')+'</div>')
 }
-const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea',d:decorOf(room.decor),f:layoutOf(room.layout).join(',')}).toString()
+const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea',d:decorOf(room.decor),f:layoutOf(room.layout).join(','),p:propsOf(room.props).join(',')}).toString()
 function share(hash,title,help){
  pop(title,'<small>'+help+'</small><input readonly aria-label="링크">'+button('copy','링크 복사','gold')+'<small id="notice"></small>')
  form.querySelector('input').value=location.href.split('#')[0]+'#'+hash
@@ -300,8 +300,8 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   if(online)await api('wear',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout})
-   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout});save()}
+   if(online)await api('wear',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps})
+   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps});save()}
    await home();say('어때, 나 좀 귀엽지?')
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
@@ -310,7 +310,7 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   const created=await api('create',{account:accountId,n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout})
+   const created=await api('create',{account:accountId,n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps})
    const r=await api('mine')
    if(!r.mine)throw Error('쿠키를 허용해 줘!')
    if(r.mine.id!==created.id)throw Error(problems.changed)
@@ -320,7 +320,7 @@ editor.onsubmit=async e=>{
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
  }
- data.mine={id:uid(),name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout};save();jump()
+ data.mine={id:uid(),name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps};save();jump()
 }
 // 모습을 바꾸러 가기 전에 하던 창으로 돌아간다.
 let goBack=()=>{}
@@ -347,6 +347,9 @@ document.addEventListener('click',async e=>{
  if(k==='layout')switchShelf(false,true)
  if(k.startsWith('layoutTab:'))showLayout(+k.slice(10))
  if(k.startsWith('model:')){draftLayout[layoutTab]=+k.slice(6);showLayout(layoutTab)}
+ if(k.startsWith('prop:'))selectProp(+k.slice(5))
+ if(k==='rotate')changeProp(draftProps[chosenProp]+(draftProps[chosenProp]>10?-10:10))
+ if(k==='store')changeProp(0)
  if(k==='swap'){
   const [x,y,u,z]=draftLayout.slice(3)
   draftLayout.splice(3,4,u,z,x,y);positionHandles()
