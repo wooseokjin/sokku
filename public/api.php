@@ -20,8 +20,8 @@ function limit($name,$max,$span){
     $db->commit();
     if($num>$max)fail(429);
 }
-function cookie($token,$life=31536000){
-    setcookie('bg_owner',$token,['expires'=>time()+$life,'path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/','secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
+function cookie($token,$life=31536000,$name='bg_owner'){
+    setcookie($name,$token,['expires'=>time()+$life,'path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/','secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
 }
 // 이 방을 연 기기를 하나 더 등록한다. 비밀번호를 바꾸면 다른 기기는 모두 내보낸다.
 function enter($id,$only=false){
@@ -134,15 +134,37 @@ try{
     }
     if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
-    $mine=run('SELECT id,name,look,region,decor,layout FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
-    if($mine){$mine['look']=shape($mine['look']);$mine['layout']=array_map('intval',explode(',',$mine['layout']));}
-    $login=$mine?run('SELECT login FROM accounts WHERE id=?',[$mine['id']])->fetchColumn():false;
+    // 방을 만들기 전에도 회원 세션은 유지한다. 공개 응답에는 아이디를 싣지 않는다.
+    $mine=run('SELECT r.id,r.name,r.look,r.region,r.decor,r.layout,a.login
+        FROM rooms r LEFT JOIN accounts a ON a.id=r.id
+        WHERE r.owner=? OR r.id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
+    $login=$mine['login']??null;
+    if($mine){
+        unset($mine['login']);
+        $mine['look']=shape($mine['look']);
+        $mine['layout']=array_map('intval',explode(',',$mine['layout']));
+    }
+    $account=$mine['id']??null;
+    if(!$mine){
+        $member=run('SELECT a.id,a.login FROM sessions s JOIN accounts a ON a.id=s.id WHERE s.token=? AND s.expiry>?',[$me,time()])->fetch(PDO::FETCH_ASSOC);
+        $account=$member['id']??null;
+        $login=$member['login']??null;
+    }
+    // 이 브라우저에서 로그인 전에 쓰던 게스트 방만 복원할 수 있다.
+    $saved=$_COOKIE['bg_guest']??'';
+    $resume=!$account&&is_string($saved)&&$saved!==''&&run('SELECT 1 FROM rooms r WHERE owner=? AND NOT EXISTS (SELECT 1 FROM accounts WHERE id=r.id)',[hash('sha256',$saved)])->fetchColumn();
+    if($op==='resume'){
+        if(!$resume)fail(409,'changed');
+        cookie($saved);
+        out(['ok'=>true]);
+    }
     if($op==='mine'){
-        if(!$mine)out(['mine'=>null,'records'=>[]]);
+        if(!$mine)out(['mine'=>null,'records'=>[],'login'=>$login,'account'=>$account,'resume'=>$resume]);
         $rows=run('SELECT seq,n,a,at,look FROM visits WHERE id=? ORDER BY seq',[$mine['id']])->fetchAll(PDO::FETCH_ASSOC);
         foreach($rows as &$row){$row['time']=date('m/d H:i',$row['at']);$row['look']=shape($row['look']);$row['seq']=(int)$row['seq'];}
-        out(['mine'=>$mine,'records'=>$rows,'seen'=>(int)run('SELECT seq FROM seen WHERE id=?',[$mine['id']])->fetchColumn(),'login'=>$login?:null,'notes'=>notes($mine['id']),'seenNote'=>(int)run('SELECT seq FROM seen WHERE id=?',[$mine['id'].':note'])->fetchColumn()]);
+        out(['mine'=>$mine,'records'=>$rows,'seen'=>(int)run('SELECT seq FROM seen WHERE id=?',[$mine['id']])->fetchColumn(),'login'=>$login,'notes'=>notes($mine['id']),'seenNote'=>(int)run('SELECT seq FROM seen WHERE id=?',[$mine['id'].':note'])->fetchColumn()]);
     }
+    if(in_array($op,['wear','seen','answer'],true)&&isset($p['account'])&&$p['account']!==$account)fail(409,'changed');
     if($op==='seen'){
         $book=isset($p['note']);$to=$p[$book?'note':'seq']??null;
         if(!$mine||!is_int($to))fail();
@@ -152,50 +174,90 @@ try{
         run('INSERT OR REPLACE INTO seen VALUES(?,?)',[$k,max($old,min($to,$top))]);
         out(['ok'=>true]);
     }
-    // 아이디와 비밀번호로 내 방 지키기. 이메일은 받지 않는다.
-    if($op==='protect'||$op==='login'){
+    if($op==='signup'||$op==='protect'||$op==='login'){
         $user=$p['user']??'';$pass=$p['pass']??'';
-        if(!is_string($user)||!is_string($pass))fail();
+        if(!is_string($user)||!is_string($pass)||strpos($pass,chr(0))!==false)fail();
         $user=strtolower($user);
-        if($op==='protect'){
-            if(!$mine)fail(403);
+        if($op!=='login'){
+            if($op==='signup'&&$account)fail(409,'changed');
+            if($op==='protect'&&!$account)fail(403);
+            if($account&&($p['id']??$account)!==$account)fail(409,'changed');
             if($login)$user=$login;
             if(!preg_match('/^[a-z0-9]{4,16}$/D',$user))fail(400,'user');
             if(strlen($pass)<6||strlen($pass)>72||$pass===$user)fail(400,'pass');
             limit('protect'.$_SERVER['REMOTE_ADDR'],20,3600);
+            if($login){
+                $old=run('SELECT pass FROM accounts WHERE id=?',[$account])->fetchColumn();
+                if(!is_string($p['current']??null)||!$old||!password_verify($p['current'],$old))fail(401,'password');
+            }
             $hash=password_hash($pass,PASSWORD_DEFAULT);
             $db->beginTransaction();
-            run('INSERT OR IGNORE INTO accounts VALUES(?,?,?)',[$mine['id'],$user,$hash]);
-            // 다른 방이 쓰는 아이디면 위에서 들어가지 않아 여기서 걸린다.
-            if(run('SELECT login FROM accounts WHERE id=?',[$mine['id']])->fetchColumn()!==$user){$db->rollBack();fail(409,'taken');}
-            run('UPDATE accounts SET pass=? WHERE id=?',[$hash,$mine['id']]);
-            $new=enter($mine['id'],true);
+            if($login){
+                if(!run('UPDATE accounts SET pass=? WHERE id=? AND pass=?',[$hash,$account,$old])->rowCount())fail(409,'changed');
+            }else{
+                if($mine&&!run('SELECT 1 FROM rooms WHERE id=? AND owner=?',[$account,$me])->fetchColumn())fail(409,'changed');
+                $account=$account??bin2hex(random_bytes(16));
+                if(!run('INSERT OR IGNORE INTO accounts VALUES(?,?,?)',[$account,$user,$hash])->rowCount())fail(409,'taken');
+            }
+            $new=enter($account,true);
             $db->commit();
             cookie($new);
-            out(['login'=>$user]);
+            out(['login'=>$user,'id'=>$account]);
         }
-        // 지키지 않은 방을 가진 브라우저가 다른 방으로 들어가면 그 방을 영영 잃는다.
-        if($mine&&!$login)fail(409,'unsafe');
+        // 전환하려는 게스트 방이 맞는지 확인한다. 인증 실패 시 쿠키를 바꾸지 않는다.
+        if(($mine&&!$login?$account:null)!==($p['guest']??null))fail(409,'unsafe');
+        if($login)fail(409,'changed');
         limit('login'.$_SERVER['REMOTE_ADDR'],30,600);
         limit('login'.$_SERVER['REMOTE_ADDR'].'|'.$user,8,600);
         limit('login|'.$user,60,3600);
         $row=run('SELECT id,pass FROM accounts WHERE login=?',[$user])->fetch(PDO::FETCH_ASSOC);
-        // 없는 아이디도 같은 시간이 걸리고 같은 말을 듣는다.
-        if(!password_verify($pass,$row?$row['pass']:'$2y$10$abcdefghijklmnopqrstuuMPSrzmJgFTXqXnKzT6w9mCkZFlCRE6e')||!$row)fail(401,'login');
+        // PHP 버전에 따라 달라지는 기본 bcrypt 비용을 없는 아이디에도 적용한다.
+        $dummy=sprintf('$2y$%02d$abcdefghijklmnopqrstuuMPSrzmJgFTXqXnKzT6w9mCkZFlCRE6e',PASSWORD_BCRYPT_DEFAULT_COST);
+        if(!password_verify($pass,$row?$row['pass']:$dummy)||!$row)fail(401,'login');
         $db->beginTransaction();
+        if(run('SELECT pass FROM accounts WHERE id=?',[$row['id']])->fetchColumn()!==$row['pass'])fail(409,'changed');
         $new=enter($row['id']);
         $db->commit();
+        if($mine)cookie($token,31536000,'bg_guest');
         cookie($new);
-        out(['ok'=>true]);
+        out(['ok'=>true,'id'=>$row['id']]);
     }
     if($op==='leave'){
-        if(!$mine||!$login)fail(409,'unsafe');
+        if(!$login)fail(409,'unsafe');
+        if(($p['id']??$account)!==$account)fail(409,'changed');
         run('DELETE FROM sessions WHERE token=?',[$me]);
         run('UPDATE rooms SET owner=? WHERE owner=?',[hash('sha256',random_bytes(32)),$me]);
         cookie('',-3600);
         out(['ok'=>true]);
     }
-    if($op==='create'&&$mine)out($mine);
+    // 회원 탈퇴와 게스트 방 삭제는 서로 바꿔 요청할 수 없다.
+    if($op==='withdraw'||$op==='deleteRoom'){
+        $member=$op==='withdraw';
+        if(!$account||$id!==$account||$member!==(bool)$login)fail(403,'changed');
+        if(($p['confirm']??'')!==($member?'회원 탈퇴':'방 삭제'))fail(400,'confirm');
+        if(($p['name']??null)!==($mine['name']??null))fail(409,'changed');
+        if($member){
+            limit('withdraw'.$id,8,600);
+            $hash=run('SELECT pass FROM accounts WHERE id=?',[$id])->fetchColumn();
+            if(!$hash||!is_string($p['pass']??null)||!password_verify($p['pass'],$hash))fail(401,'password');
+        }
+        $db->beginTransaction();
+        if($member){
+            if(!run('DELETE FROM accounts WHERE id=? AND pass=? AND EXISTS
+                (SELECT 1 FROM sessions WHERE id=? AND token=? AND expiry>?)',[$id,$hash,$id,$me,time()])->rowCount())fail(409,'changed');
+        }elseif(!run('SELECT 1 FROM rooms r WHERE id=? AND owner=? AND NOT EXISTS (SELECT 1 FROM accounts WHERE id=r.id)',[$id,$me])->fetchColumn())fail(409,'changed');
+        if($mine){
+            if(!run('DELETE FROM rooms WHERE id=? AND name=?',[$id,$mine['name']])->rowCount())fail(409,'changed');
+        }elseif(run('SELECT 1 FROM rooms WHERE id=?',[$id])->fetchColumn())fail(409,'changed');
+        run('DELETE FROM notes WHERE id=?',[$id]);
+        run('DELETE FROM visits WHERE id=?',[$id]);
+        run('DELETE FROM seen WHERE id IN (?,?)',[$id,$id.':note']);
+        run('DELETE FROM sessions WHERE id=?',[$id]);
+        $db->commit();
+        cookie('',-3600);
+        out(['ok'=>true]);
+    }
+    if($op==='create'&&($mine||$resume||$account!==($p['account']??null)))fail(409,'changed');
     if($op==='answer'){
         if(!$mine||!is_int($p['seq']??null))fail();
         run('UPDATE notes SET reply=? WHERE seq=? AND id=?',[words($p['t']??null,0),$p['seq'],$mine['id']]);
@@ -220,7 +282,7 @@ try{
         $room['look']=shape($room['look']);
         $room['layout']=array_map('intval',explode(',',$room['layout']));
         // 방문객에게는 남은 흔적만 준다. 누가 언제 했는지는 주인의 CCTV에만 있다.
-        if($op==='view')out(['room'=>$room,'hasMine'=>(bool)$mine,'nick'=>$mine?$mine['name']:'','look'=>$mine?$mine['look']:null,'notes'=>notes($id),'marks'=>run('SELECT a FROM visits WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_COLUMN)]);
+        if($op==='view')out(['room'=>$room,'hasMine'=>(bool)$mine,'home'=>(bool)$account||$resume,'nick'=>$mine?$mine['name']:'','look'=>$mine?$mine['look']:null,'notes'=>notes($id),'marks'=>run('SELECT a FROM visits WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_COLUMN)]);
         if($op==='note')$text=words($p['t']??null,1);
         if(($op==='visit'||isset($p['a']))&&!in_array($p['a']??'',TRICKS,true))fail();
     }elseif($op!=='create'||!look($p['look']??null))fail();
@@ -229,13 +291,15 @@ try{
     limit($op.$_SERVER['REMOTE_ADDR'],['create'=>30,'visit'=>60,'note'=>10][$op],$op==='create'?3600:60);
     $db->beginTransaction();
     if($op==='create'){
-        $id=bin2hex(random_bytes(16));
+        $id=$account??bin2hex(random_bytes(16));
+        if($account&&!run('SELECT 1 FROM sessions WHERE token=? AND id=? AND expiry>?',[$me,$id,time()])->fetchColumn())fail(409,'changed');
         $token=bin2hex(random_bytes(32));
         run('INSERT INTO rooms(id,owner,name,look,region,decor,layout) VALUES(?,?,?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region,decor($p['decor']??'00000'),layout($p['layout']??DEFAULT_LAYOUT)]);
         $db->commit();
-        cookie($token);
+        if(!$account)cookie($token);
         out(['id'=>$id]);
     }
+    if(!run('SELECT 1 FROM rooms WHERE id=?',[$id])->fetchColumn())fail(404);
     // 내 방이 있는 손님은 내 미니미로 온다.
     $as=$mine?implode(',',$mine['look']):(look($p['look']??null)?implode(',',$p['look']):null);
     run('INSERT INTO visits(id,n,a,at,look) VALUES(?,?,?,?,?)',[$id,$n,$op==='note'?'note':$p['a'],time(),$as]);

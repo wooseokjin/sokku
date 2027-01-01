@@ -41,13 +41,13 @@ function maker(use,look,where,name){
  draftDecor=use==='create'?'00000':decorOf(room.decor)
  draftLayout=layoutOf(use==='create'?null:room.layout)
  $('[data-do=layout]').hidden=$('[data-do=interior]').hidden=use==='mask'
- $('#pill').textContent='‹ '+{create:'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
+ $('#pill').textContent='‹ '+{create:online&&!login?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
  $('#places').hidden=use==='mask'
  editor.elements.nick.value=name
  editor.elements.nick.required=use!=='mask'
  editor.elements.nick.placeholder=use==='mask'?'별명 (생략 가능)':'내 별명'
  $('#move').textContent=use==='create'?'이사하기 ▶':'이걸로 할래'
- $('#oops').textContent='';$('#have').hidden=use!=='create'||!online
+ $('#oops').textContent='';$('#have').hidden=use!=='create'||!online||!!login
  $('main').classList.add('edit')
  pickRegion();switchShelf(false);scrollTo(0,0)
 }

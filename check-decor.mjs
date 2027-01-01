@@ -58,7 +58,7 @@ try{
  await click(p,'layoutTab:2');await click(p,'model:2');await snap(p,'pet')
  const plan=await p.evaluate(()=>layout)
  assert.deepEqual(plan,[2,1,2,143,269,31,233])
- await move(p,'소꾸');await click(p,'close');await p.reload();await p.waitForSelector('[data-do=invite]')
+ await move(p,'소꾸');await p.waitForSelector('[data-do=invite]');assert(!await p.isVisible('dialog'));await p.reload();await p.waitForSelector('[data-do=invite]')
  assert.equal(await p.evaluate(()=>decor),'21232')
  assert.deepEqual(await p.evaluate(()=>layout),plan)
  await click(p,'invite');const link=await p.inputValue('dialog input');await click(p,'close')

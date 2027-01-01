@@ -46,6 +46,8 @@ nav button:not(.gold){background:#fff;border:2px solid #41283a;border-radius:12p
 .new{display:inline-block;min-width:21px;background:#e8506a;color:#fff;border-radius:11px;padding:2px 5px;margin-left:3px;font-size:13px}
 #more{display:flex;justify-content:center;margin-top:10px}
 #more .link{font-size:14px;padding:9px 12px;white-space:nowrap}
+#more:has(.link:nth-child(4)) .link{padding-inline:1.4cqw}
+nav [data-do=resume]{font-size:clamp(12px,3.6cqw,15px);padding-inline:5px;flex-grow:2}
 #more .link+.link{border-left:2px solid #dac5a3;border-image:linear-gradient(transparent 30%,#dac5a3 30% 70%,transparent 70%) 1}
 #log{font:13px/1.8 dot,sans-serif;margin-top:12px;background:#f6e7ce;padding:8px 10px;border-radius:10px;max-height:20svh;overflow:auto;overflow-wrap:anywhere}
 
@@ -94,6 +96,9 @@ dialog input,textarea{width:100%;border:2px solid;border-radius:11px;padding:11p
 dialog button:not(.link,.tiny,.face,.gold){display:block;width:100%;background:#fff;border:2px solid;border-radius:12px;box-shadow:0 3px;padding:10px;margin:0 0 9px;font-size:15px}
 dialog .gold{font-size:17px;padding:11px 12px 13px;margin:3px 0 9px}
 dialog .link{display:block;margin:8px auto 0;padding:8px 14px;font-size:14px;color:#7a5a5f}
+dialog .link.danger{color:#a32738}
+dialog .gold.danger{background:#b13242;color:white;box-shadow:0 4px #492c38}
+dialog label{display:block;font:14px/1.5 sans-serif;margin-top:12px}
 small{display:block;font:14px/1.55 sans-serif;margin:7px 0;word-break:keep-all;text-wrap:balance}
 .who{display:flex;gap:9px;align-items:center;margin-bottom:4px}
 .who input{margin:0}
@@ -167,7 +172,7 @@ textarea{background:#fff2a6;resize:none;display:block;margin:12px 0 9px}
 <div class="line"><div id="modes"><button type="button" data-do="character">미니미</button><button type="button" data-do="interior">방 꾸미기</button><button type="button" data-do="layout">가구·펫</button></div><span id="label" role="status"></span><button type="button" data-do="dice">↻ 랜덤 코디</button></div>
 <div id="tabs" role="tablist"></div><div id="shelf"></div>
 <div class="row"><input name="nick" aria-label="내 별명" maxlength="10" autocomplete="off"><button class="gold" id="move"></button></div>
-<small id="oops" role="alert"></small><button type="button" id="have" data-do="login">내 방 있어요</button></form>
+<small id="oops" role="alert"></small><button type="button" id="have" data-do="login">로그인</button></form>
 </main>
 <dialog><form></form></dialog>
 <script src="office-pixels.js"></script><script src="desk-pals.js"></script><script src="buddies.js"></script><script src="room.js"></script><script src="places.js"></script><script src="closet.js"></script><script src="maker.js"></script><script src="book.js"></script><script src="app.js"></script></html>
