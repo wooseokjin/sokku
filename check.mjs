@@ -41,13 +41,14 @@ try{
  await click(q,'trick');await click(q,'act:snack');await q.waitForTimeout(1300);await q.screenshot({path:'checks/16-snack.png'});await q.waitForSelector('nav [data-do=word]');await shot(q,'17-after');await click(q,'word');await shot(q,'14-word');await click(q,'close')
  await click(q,'flee');await q.waitForTimeout(450);await q.screenshot({path:'checks/18-flee.png'});await q.waitForSelector('nav [data-do=trick]');await q.goto(url);await q.goto(url+'#r=demo');await q.reload()
  // 둘이 설 때 냉장고 문과 손잡이(x 63~72)가 모자나 말풍선에 가려지지 않는다. 가장 넓은 모자로 잰다.
+ await q.waitForSelector('main.pair')
  const hidden=await q.evaluate(()=>{const say=document.querySelector('#say').getBoundingClientRect(),v=document.querySelector('#view').getBoundingClientRect(),left=(say.left-v.left)/v.width*200
   const wide=Math.max(...sets.map(s=>{const c=dressed(s[1]),d=c.getContext('2d').getImageData(0,0,32,40).data;let m=32;for(let i=3;i<d.length;i+=4)if(d[i])m=Math.min(m,(i>>2)%32);return 32-m*2}));return {say:left,hat:104-wide}})
  assert(hidden.say>=84&&hidden.hat>=72,'냉장고 가림 '+JSON.stringify(hidden));await q.waitForTimeout(1500)
  // 그림 누르기
  const tap=(x,y)=>q.evaluate(([x,y])=>{const e=document.querySelector('#tap'),r=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{clientX:r.left+x/200*r.width,clientY:r.top+y/304*r.height,bubbles:true}));return document.querySelector('#say').textContent},[x,y])
  await q.waitForTimeout(900)
- assert.match(await tap(158,175),/낮잠/);assert.match(await tap(66,280),/고양이|쓰다듬/);assert.match(await tap(170,280),/산책|왕/);assert.match(await tap(100,120),/전철|바다/);assert.match(await tap(27,275),/말이 없다|…/)
+ assert.deepEqual(await q.evaluate(()=>[touched(158,175,view),touched(66,280,view)]),['',''],'코기만 보인다');assert.match(await tap(170,280),/산책|왕/);assert.match(await tap(100,120),/전철|바다/);assert.match(await tap(27,275),/말이 없다|…/)
  await tap(80,153);assert(await q.isVisible('#notes'),'포스트잇을 누르면 방명록')
 
  // 폭과 높이. 카카오톡 안처럼 낮은 화면도 스크롤 없이 들어오는지 잰다.

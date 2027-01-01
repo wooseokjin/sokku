@@ -1,6 +1,6 @@
 const tricks={
  rock:['반려돌에게 말 걸기','반려돌에게 고민 상담을 요청함.','반려돌 무응답으로 귀가.'],
- dog:['코기 쓰다듬기','코기랑 눈이 마주침.','주인보다 방문객을 더 반김.'],
+ get dog(){const pet=petNames[layout[2]];return [pet+' 쓰다듬기',pet+' 쓰담쓰담!','주인보다 방문객을 더 반김.']},
  snack:['냉장고 털기','냉장고 개방.','내일 아침에 먹으려던 푸딩 소실.'],
  gift:['선물 놓고 가기','집들이 선물을 슬쩍 놓고 감.','휴지 30롤. 복층이 됐다.'],
  poop:['똥 싸고 가기','화장실 위치를 물어봄.','대답을 기다리지 못함.'],
@@ -23,7 +23,7 @@ const say=s=>$('#say').textContent=s
 let offer='',fled=false,fleeing=0
 let peek='',ready=false,first=true
 const nowTod=()=>todAt(new Date().getHours())
-const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod())
+const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod(),editing?draftDecor:decorOf(room?.decor),editing?draftLayout:layoutOf(room?.layout))
 const homes={sea:'바다마을',city:'도시 한복판',country:'시골마을',snow:'눈 내리는 산골'}
 // 청소하면 똥이 사라지고 냉장고가 닫힌다. 어지르면 반짝임이 사라진다. 선물은 남는다.
 function apply(set,a){if(a==='clean'){delete set.poop;delete set.snack}if(a==='poop'||a==='snack')delete set.clean;set[a]=true}
@@ -85,7 +85,7 @@ function render(remote){
  const id=q.get('r'),name=q.get('n'),l=q.get('l')||'',look=/^\d$/.test(l)?looks[l]:l.split('.').map(Number)
  const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looksOK(look)
  guest=!!remote||!!valid||id==='demo'
- room=remote||(valid?{id,name,look,region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
+ room=remote||(valid?{id,name,look,decor:decorOf(q.get('d')),layout:layoutOf(q.get('f')),region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
  owner=!guest&&!!data.mine
  if(!live())notes=room.id==='demo'?(guest?demoNotes:[]):(data.notes||{})[room.id]||[]
  records=data.visits['v'+room.id]||[]
@@ -138,7 +138,7 @@ function signin(){
 function trick(){
  pop('뭐 하고 갈까?',who()+'<small>별명과 장난이 방 주인 CCTV에 남아요.</small><div class="grid">'+Object.entries(tricks).filter(([k])=>k!=='note').map(([k,v])=>button('act:'+k,v[0])).join('')+'</div>')
 }
-const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea'}).toString()
+const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea',d:decorOf(room.decor),f:layoutOf(room.layout).join(',')}).toString()
 function share(hash,title,help){
  pop(title,'<small>'+help+'</small><input readonly aria-label="링크">'+button('copy','링크 복사','gold')+'<small id="notice"></small>')
  form.querySelector('input').value=location.href.split('#')[0]+'#'+hash
@@ -250,8 +250,8 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   if(online)await api('wear',{n,look:draft,region:draftRegion})
-   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion});save()}
+   if(online)await api('wear',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout})
+   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout});save()}
    await home();say('어때, 나 좀 귀엽지?')
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
@@ -260,14 +260,14 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   await api('create',{n,look:draft,region:draftRegion})
+   await api('create',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout})
    if(!(await api('mine')).mine)throw Error('쿠키를 허용해 줘!')
    history.replaceState(null,'',location.pathname+location.search)
    await home();if(owner&&!login)protect(true)
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
  }
- data.mine={id:uid(),name:n,look:draft,region:draftRegion};save();jump()
+ data.mine={id:uid(),name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout};save();jump()
 }
 // 모습을 바꾸러 가기 전에 하던 창으로 돌아간다.
 let goBack=()=>{}
@@ -289,7 +289,21 @@ document.addEventListener('click',async e=>{
   peek=next===nowTod()?'':next;refresh();if(!acting&&!editing)say(hello[tod])
  }
  if(k.startsWith('region:')){draftRegion=k.slice(7);pickRegion()}
- if(k==='dice'){draft=dice();dress(true)}
+ if(k==='character')switchShelf(false)
+ if(k==='interior')switchShelf(true)
+ if(k==='layout')switchShelf(false,true)
+ if(k.startsWith('layoutTab:'))showLayout(+k.slice(10))
+ if(k.startsWith('model:')){draftLayout[layoutTab]=+k.slice(6);showLayout(layoutTab)}
+ if(k==='swap'){
+  const [x,y,u,z]=draftLayout.slice(3)
+  draftLayout.splice(3,4,u,z,x,y);positionHandles()
+ }
+ if(k.startsWith('decorTab:')){decorTab=+k.slice(9);showFinishes()}
+ if(k.startsWith('finish:'))chooseDecor(draftDecor.slice(0,decorTab)+k.slice(7)+draftDecor.slice(decorTab+1))
+ if(k==='dice'){
+  if(decorTab>=0)chooseDecor(finishes.map(()=>Math.floor(Math.random()*4)).join(''))
+  else{draft=dice();dress(true)}
+ }
  if(k.startsWith('tab:')){tab=+k.slice(4);dress()}
  if(k.startsWith('part:')){if(tab<0)draft=sets[+k.slice(5)][1].slice();else draft[tab]=+k.slice(5);dress(true)}
  if(k.startsWith('answer:'))return answer(+k.slice(7))

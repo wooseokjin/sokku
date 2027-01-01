@@ -1,0 +1,114 @@
+// 방 꾸미기 미리보기, 저장, 재방문, 친구 초대와 화면 크기를 검사한다.
+// Chrome 여러 환경 + PHP CGI + 임시 SQLite. 실제 인터넷 통신 검사는 아니다. 로컬 DB(banggeut-private)는 건드리지 않는다.
+import {spawnSync} from 'node:child_process'
+import {mkdtempSync,mkdirSync,readFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {chromium} from '../shine-office/node_modules/playwright-core/index.mjs'
+const win=process.platform==='win32',cgi=process.env.SOKKU_CGI||(win?'C:/php/php-cgi.exe':'php-cgi')
+const url='http://127.0.0.1:18352/sokku/',tmp=mkdtempSync(join(tmpdir(),'sokku-')),docs=join(tmp,'public');mkdirSync(docs)
+const shots=process.env.SOKKU_SHOTS
+let ip='127.0.0.1'
+const php=(input,cookie='',header='1')=>{
+ const {stdout,stderr}=spawnSync(cgi,win?['-d','extension=pdo_sqlite']:[],{input,encoding:'utf8',windowsHide:true,env:{...process.env,REDIRECT_STATUS:'200',SCRIPT_FILENAME:resolve('public/api.php'),SCRIPT_NAME:'/sokku/api.php',DOCUMENT_ROOT:docs,REMOTE_ADDR:ip,REQUEST_METHOD:'POST',HTTP_COOKIE:cookie,HTTP_X_BANGGEUT:header,CONTENT_TYPE:'application/json',CONTENT_LENGTH:String(Buffer.byteLength(input))}})
+ const [head,body]=stdout.replaceAll('\r','').split('\n\n')
+ assert(body,stderr||head)
+ return {status:Number(head.match(/Status: (\d+)/)?.[1]||200),cookie:head.match(/Set-Cookie: (.*)/i)?.[1],body}
+}
+const raw=(op,args={},cookie)=>{const r=php(JSON.stringify({op,...args}),cookie);return [r.status,JSON.parse(r.body),r.cookie?.split(';')[0]]}
+const b=await chromium.launch({channel:'chrome'})
+const errors=[]
+async function phone(w=390,h=844){
+ const c=await b.newContext({viewport:{width:w,height:h}}),t=await c.newPage()
+ t.setDefaultTimeout(5000);t.on('pageerror',e=>errors.push(e.message))
+ await t.route(url+'**',async route=>{
+  const q=route.request()
+  if(!q.url().endsWith('/api.php'))return route.fulfill({path:'public/index.html',contentType:'text/html; charset=utf-8'})
+  const r=php(q.postData(),(await q.allHeaders()).cookie||'',q.headers()['x-banggeut'])
+  await route.fulfill({status:r.status,headers:r.cookie?{'set-cookie':r.cookie}:{},contentType:'application/json',body:r.body})
+ })
+ return t
+}
+const click=(t,k)=>t.click('[data-do="'+k+'"]')
+const said=(t,re)=>t.waitForFunction(s=>new RegExp(s).test(document.querySelector('#say').textContent),re.source,{timeout:9000})
+const put=(t,n,v)=>t.fill('dialog [name='+n+']',v)
+const move=async(t,n)=>{if(n!==undefined)await t.fill('#editor [name=nick]',n);await t.click('#move')}
+const items=t=>t.evaluate(()=>Object.keys(marks(records)).sort())
+const snap=async(t,n)=>{if(shots){await t.waitForTimeout(250);await t.screenshot({path:join(shots,n+'.png')})}}
+const fits=async t=>assert(await t.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)))
+const prank=async(t,a,n)=>{await click(t,'trick');if(n!==undefined)await put(t,'nick',n);await click(t,'act:'+a);await t.click('nav [data-do=flee]',{timeout:9000});await t.waitForSelector('nav [data-do=trick]')}
+try{
+ const p=await phone();await p.goto(url);await click(p,'create');await click(p,'region:city')
+ await click(p,'interior')
+ const choose=async (i,x)=>{await click(p,'decorTab:'+i);await click(p,'finish:'+x)}
+ for(let i=0;i<5;i++)await choose(i,[2,1,2,3,2][i])
+ await snap(p,'room');await fits(p);await click(p,'character');await click(p,'part:1');await snap(p,'character')
+ await click(p,'layout')
+ for(const [n,text] of [[1,/고양이|쓰다듬/],[2,/낮잠/],[0,/산책|왕/]]){
+  await click(p,'layoutTab:2');await click(p,'model:'+n)
+  await p.waitForTimeout(250)
+  assert.equal(await p.evaluate(()=>touched(158,175,view)),'')
+  assert.match(await p.evaluate(()=>lines[touched(...spot.pet,view)][0]),text)
+ }
+ await click(p,'layoutTab:0');await click(p,'model:2');await snap(p,'bed')
+ const bed=p.locator('#handles button').first(),rect=await bed.boundingBox()
+ await p.mouse.move(rect.x+40,rect.y+60);await p.mouse.down();await p.mouse.move(rect.x-10,rect.y+130,{steps:6});await p.mouse.up()
+ await click(p,'layoutTab:1');await click(p,'model:1');await snap(p,'desk')
+ await click(p,'layoutTab:2');await click(p,'model:2');await snap(p,'pet')
+ const plan=await p.evaluate(()=>layout)
+ assert.deepEqual(plan,[2,1,2,143,269,31,233])
+ await move(p,'소꾸');await click(p,'close');await p.reload();await p.waitForSelector('[data-do=invite]')
+ assert.equal(await p.evaluate(()=>decor),'21232')
+ assert.deepEqual(await p.evaluate(()=>layout),plan)
+ await click(p,'invite');const link=await p.inputValue('dialog input');await click(p,'close')
+ const q=await phone(320,568);await q.goto(link);await q.waitForSelector('[data-do=trick]')
+ assert.equal(await q.evaluate(()=>decor),'21232');await snap(q,'friend')
+ assert.deepEqual(await q.evaluate(()=>layout),plan)
+ await click(q,'trick');assert.match(await q.innerText('[data-do="act:dog"]'),/토끼/);await click(q,'close')
+ await click(p,'wear');await click(p,'layout');await click(p,'swap');await click(p,'undo')
+ assert.deepEqual(await p.evaluate(()=>layout),plan)
+ await click(p,'wear');await click(p,'interior');await choose(0,3);await click(p,'undo')
+ assert.equal(await p.evaluate(()=>decor),'21232')
+ assert.deepEqual(await p.evaluate(()=>layout),plan)
+ await click(p,'wear');await click(p,'interior');await choose(0,1);await choose(2,1);await choose(3,1);await choose(4,1)
+ await snap(p,'pink');await click(p,'layout');await click(p,'swap')
+ await click(p,'layoutTab:2');await click(p,'model:1');await move(p);await p.waitForSelector('[data-do=invite]')
+ await q.reload();await q.waitForSelector('[data-do=trick]');assert.equal(await q.evaluate(()=>decor),'11111')
+ assert.deepEqual(await q.evaluate(()=>layout),[2,1,1,31,233,143,269])
+ await click(q,'book');await click(q,'mask');assert(!await q.isVisible('[data-do=interior]'));assert(!await q.isVisible('[data-do=layout]'));await click(q,'undo');await click(q,'close')
+ await prank(q,'dog','친구');await p.reload();await p.waitForSelector('.new');await click(p,'cctv');await p.waitForSelector('[data-do=again]',{timeout:12000})
+ assert.equal(await p.evaluate(()=>decor),'11111')
+ const base={n:'맥북',look:[1,2,9,21,21,1]}
+ for(const decor of ['80000','0','00000x',[0,0,0,0,0]])assert.equal(raw('create',{...base,decor})[0],400)
+ for(const layout of [[0,0,3,169,233,31,233],[0,1,1,169,233,169,233],[1,1,0,9,233,31,233],[],false])assert.equal(raw('create',{...base,layout})[0],400)
+ const [,old,token]=raw('create',base)
+ assert.equal(raw('view',{id:old.id})[1].room.decor,'00000')
+ assert.equal(raw('wear',{...base,decor:'22222'})[0],400)
+ assert.equal(raw('wear',{...base,decor:'03030'},token)[0],200)
+ assert.equal(raw('wear',base,token)[0],200);assert.equal(raw('view',{id:old.id})[1].room.decor,'03030')
+ for(const [w,h] of [[320,568],[360,640],[1280,900]]){
+  const t=await phone(w,h);await t.goto(url);await click(t,'create');await click(t,'interior')
+  for(let i=0;i<5;i++){
+   await click(t,'decorTab:'+i)
+   if(i===0)await snap(t,'curtain'+w)
+   const renders=new Set()
+   for(let j=0;j<4;j++){
+    await click(t,'finish:'+j)
+    renders.add(await t.evaluate(()=>bake(()=>{g.drawImage(front,0,0);placeFurniture(layout,+decor[4])}).toDataURL()))
+   }
+   assert.equal(renders.size,4,'마감재 '+i)
+  }
+  await click(t,'layout');await snap(t,'layout'+w);await fits(t)
+  if(w===320){
+   const cd=await t.context().newCDPSession(t),d=await t.locator('#handles button').last().boundingBox()
+   for(const [type,dy] of [['touchStart',0],['touchMove',40],['touchEnd',40]]){
+    await cd.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:d.x+40,y:d.y+45+dy}]})
+   }
+   assert.equal(await t.evaluate(()=>layout[6]),258)
+  }
+  await click(t,'interior');await click(t,'decorTab:3');await snap(t,'room'+w);await fits(t)
+  assert(await t.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.querySelector('#move').getBoundingClientRect().bottom<=innerHeight),w+' 높이')
+ }
+ assert.deepEqual(errors,[]);console.log('PASS 방 꾸미기·저장·취소·재방문·친구·장난·CCTV·권한·화면 폭')
+}finally{await b.close();rmSync(tmp,{recursive:true,force:true})}

@@ -53,6 +53,17 @@ function shape($v){
     return look($a)?$a:(LOOKS[(int)$v]??LOOKS[0]);
 }
 function region($v){if(!in_array($v,REGIONS,true))fail();return $v;}
+function decor($v){if(!is_string($v)||!preg_match('/^[0-3]{5}$/D',$v))fail();return $v;}
+// 침대·책상·동물 번호 및 두 가구의 중심 하단 좌표
+const DEFAULT_LAYOUT=[0,0,0,169,233,31,233];
+function layout($v){
+    if(!is_array($v)||array_keys($v)!==range(0,6))fail();
+    foreach($v as $n)if(!is_int($n))fail();
+    [$bed,$desk,$pet,$x,$y,$u,$z]=$v;
+    if(min($bed,$desk,$pet)<0||max($bed,$desk,$pet)>2||min($x,$u)<31||max($x,$u)>169||min($y,$z)<200||max($y,$z)>280)fail();
+    if(abs($x-$u)<64&&abs($y-$z)<64)fail();
+    return implode(',',$v);
+}
 function words($t,$min){
     if(!is_string($t)||!preg_match('/^[^\p{Cc}]{'.$min.',60}$/uD',$t)||($min&&trim($t)===''))fail(400,'text');
     return trim($t);
@@ -113,10 +124,18 @@ try{
         try{$db->exec('ALTER TABLE notes ADD COLUMN a TEXT');}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
         $db->exec('PRAGMA user_version=3');
     }
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()<4){
+        try{$db->exec("ALTER TABLE rooms ADD COLUMN decor TEXT NOT NULL DEFAULT '00000'");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
+        $db->exec('PRAGMA user_version=4');
+    }
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()<5){
+        try{$db->exec("ALTER TABLE rooms ADD COLUMN layout TEXT NOT NULL DEFAULT '0,0,0,169,233,31,233'");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
+        $db->exec('PRAGMA user_version=5');
+    }
     if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
-    $mine=run('SELECT id,name,look,region FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
-    if($mine)$mine['look']=shape($mine['look']);
+    $mine=run('SELECT id,name,look,region,decor,layout FROM rooms WHERE owner=? OR id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
+    if($mine){$mine['look']=shape($mine['look']);$mine['layout']=array_map('intval',explode(',',$mine['layout']));}
     $login=$mine?run('SELECT login FROM accounts WHERE id=?',[$mine['id']])->fetchColumn():false;
     if($op==='mine'){
         if(!$mine)out(['mine'=>null,'records'=>[]]);
@@ -191,14 +210,15 @@ try{
     }
     if($op==='wear'){
         if(!$mine||!nick($n)||!look($p['look']??null))fail();
-        run('UPDATE rooms SET name=?,look=?,region=? WHERE id=?',[$n,implode(',',$p['look']),region($p['region']??$mine['region']),$mine['id']]);
+        run('UPDATE rooms SET name=?,look=?,region=?,decor=?,layout=? WHERE id=?',[$n,implode(',',$p['look']),region($p['region']??$mine['region']),decor($p['decor']??$mine['decor']),layout($p['layout']??$mine['layout']),$mine['id']]);
         out(['ok'=>true]);
     }
     if($op==='visit'||$op==='view'||$op==='note'){
         if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))fail();
-        $room=run('SELECT id,name,look,region FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
+        $room=run('SELECT id,name,look,region,decor,layout FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
         if(!$room)fail(404);
         $room['look']=shape($room['look']);
+        $room['layout']=array_map('intval',explode(',',$room['layout']));
         // 방문객에게는 남은 흔적만 준다. 누가 언제 했는지는 주인의 CCTV에만 있다.
         if($op==='view')out(['room'=>$room,'hasMine'=>(bool)$mine,'nick'=>$mine?$mine['name']:'','look'=>$mine?$mine['look']:null,'notes'=>notes($id),'marks'=>run('SELECT a FROM visits WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_COLUMN)]);
         if($op==='note')$text=words($p['t']??null,1);
@@ -211,7 +231,7 @@ try{
     if($op==='create'){
         $id=bin2hex(random_bytes(16));
         $token=bin2hex(random_bytes(32));
-        run('INSERT INTO rooms(id,owner,name,look,region) VALUES(?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region]);
+        run('INSERT INTO rooms(id,owner,name,look,region,decor,layout) VALUES(?,?,?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region,decor($p['decor']??'00000'),layout($p['layout']??DEFAULT_LAYOUT)]);
         $db->commit();
         cookie($token);
         out(['id'=>$id]);

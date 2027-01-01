@@ -31,10 +31,16 @@ function keepLook(a){guestLook=a;try{localStorage.setItem(lookKey,JSON.stringify
 
 // 꾸미기 화면. 방이 그대로 미리보기가 된다. use: create 첫 이사, wear 내 방 꾸미기, mask 놀러 온 내 모습
 let draft=null,draftRegion='sea',tab=-1,editing=''
+let draftDecor='00000',decorTab=-1
+let draftLayout,layoutTab=-1
+const arranging=()=>!!editing&&layoutTab>=0&&layoutTab<2
 const editor=$('#editor')
 function maker(use,look,where,name){
  if(dialog.open)dialog.close()
  editing=use;draft=lookOf(look).slice();draftRegion=where;tab=-1
+ draftDecor=use==='create'?'00000':decorOf(room.decor)
+ draftLayout=layoutOf(use==='create'?null:room.layout)
+ $('[data-do=layout]').hidden=$('[data-do=interior]').hidden=use==='mask'
  $('#pill').textContent='‹ '+{create:'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
  $('#places').hidden=use==='mask'
  editor.elements.nick.value=name
@@ -43,11 +49,11 @@ function maker(use,look,where,name){
  $('#move').textContent=use==='create'?'이사하기 ▶':'이걸로 할래'
  $('#oops').textContent='';$('#have').hidden=use!=='create'||!online
  $('main').classList.add('edit')
- pickRegion();dress();scrollTo(0,0)
+ pickRegion();switchShelf(false);scrollTo(0,0)
 }
 function leaveMaker(){
  if(!editing)return
- editing='';$('main').classList.remove('edit');refresh()
+ $('#handles').hidden=true;drag=null;editing='';$('main').classList.remove('edit');refresh()
 }
 function pickRegion(){
  document.querySelectorAll('#places button').forEach(b=>{const on=b.dataset.do==='region:'+draftRegion;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})
@@ -65,7 +71,53 @@ function dress(stay){
  }).join('')
  shelf.scrollTop=y
 }
-$('#tabs').innerHTML=['추천',...parts.map(p=>p[0])].map((n,i)=>'<button type="button" role="tab" data-do="tab:'+(i-1)+'">'+n+'</button>').join('')
+const finishes=[
+ ['커튼','민트꽃','하트','보랏빛 별','뭉게구름'],
+ ['벽지','나무결','꽃밭','밤하늘','새싹'],
+ ['바닥','꿀마루','복숭아','호두나무','민트 타일'],
+ ['러그','햇살꽃','하트','은하수','구름'],
+ ['침구','체크','딸기','별자리','파도']
+]
+function switchShelf(interior,placing=false){
+ layoutTab=placing?0:-1
+ editor.classList.toggle('placing',placing)
+ $('#hint').hidden=!placing
+ $('#handles').hidden=!placing
+ $('[data-do=layout]').setAttribute('aria-pressed',placing)
+ decorTab=interior?0:-1
+ editor.classList.toggle('decorating',interior)
+ $('#shelf').classList.toggle('interior',interior||placing)
+ $('[data-do=character]').setAttribute('aria-pressed',!interior&&!placing)
+ $('[data-do=interior]').setAttribute('aria-pressed',interior)
+ $('[data-do=dice]').textContent='↻ 랜덤'
+ if(placing){
+  $('#tabs').innerHTML=options.map(([name],i)=>'<button type="button" role="tab" data-do="layoutTab:'+i+'">'+name+'</button>').join('')
+  return showLayout(0)
+ }
+ const labels=interior?finishes.map(v=>v[0]):['추천',...parts.map(p=>p[0])]
+ $('#tabs').innerHTML=labels.map((n,i)=>'<button type="button" role="tab" data-do="'+(interior?'decorTab:'+i:'tab:'+(i-1))+'">'+n+'</button>').join('')
+ if(interior)showFinishes();else dress()
+}
+// 네 가지 견본 방에서 해당 부분을 잘라서 선택 카드로 쓴다.
+const swatches=[]
+function showFinishes(){
+ const [title,...names]=finishes[decorTab],selected=+draftDecor[decorTab]
+ $('#label').textContent=title+' · '+names[selected]
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===decorTab))
+ const shelf=$('#shelf')
+ shelf.innerHTML=names.map((name,i)=>'<button type="button" data-do="finish:'+i+'" aria-pressed="'+(i===selected)+'"><canvas width="80" height="64"></canvas>'+name+'</button>').join('')
+ const crop=[[0,39,30,24],[91,171,30,24],[0,276,35,28],[13,221,170,73],[138,183,25,20]][decorTab]
+ shelf.querySelectorAll('canvas').forEach((cv,i)=>{
+  const style=String(i).repeat(5)
+  if(!swatches[i])swatches[i]=bake(()=>{frame(style);furniture(style);drawBed(0,i)})
+  const c=cv.getContext('2d');c.imageSmoothingEnabled=false
+  if(decorTab===3)c.drawImage(bake(()=>drawRug(i)),...crop,0,13,80,38)
+  else c.drawImage(swatches[i],...crop,0,0,80,64)
+ })
+}
+function chooseDecor(style){
+ draftDecor=style;showFinishes();refresh()
+}
 $('#places').innerHTML=Object.entries(regions).map(([k,n])=>'<button type="button" data-do="region:'+k+'"><canvas width="16" height="16"></canvas>'+n+'</button>').join('')
 document.querySelectorAll('#places canvas').forEach((cv,i)=>{
  g=cv.getContext('2d')
@@ -74,4 +126,60 @@ document.querySelectorAll('#places canvas').forEach((cv,i)=>{
  if(i===2){box(2,7,12,8,F);for(let j=0;j<7;j++){r(7-j,1+j,j*2+2,1,K);if(j>0)r(8-j,1+j,j*2,1,R)}r(7,10,3,5,M);r(4,10,2,2,Q)}
  if(i===3)for(let j=0;j<13;j++){let w=Math.floor(j*.6);r(8-w,j+2,w*2+1,1,K);if(w)r(9-w,j+2,w*2-1,1,j<6?W:'#88c5e0')}
  g=screen2
+})
+
+// 가구는 화면 크기와 관계없이 방 그림의 200×304 좌표로 저장한다.
+const options=[['침대','원목','토끼','별빛 캐노피'],['책상','라디오','컴퓨터','식물장'],['반려동물',...petNames]]
+const handles=[...document.querySelectorAll('#handles button')]
+function showLayout(tab){
+ layoutTab=tab
+ const [category,...names]=options[tab]
+ $('#handles').hidden=!arranging()
+ $('#hint span').textContent=arranging()?'가구를 잡고 원하는 곳으로 끌어봐!':'같이 살 친구 한 마리를 골라 줘.'
+ $('[data-do=swap]').hidden=!arranging()
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===tab))
+ const shelf=$('#shelf')
+ shelf.innerHTML=names.map((name,i)=>'<button type="button" data-do="model:'+i+'" aria-pressed="'+(draftLayout[tab]===i)+'"><canvas width="80" height="80"></canvas>'+name+'</button>').join('')
+ shelf.querySelectorAll('canvas').forEach((cv,i)=>{
+  const c=cv.getContext('2d');c.imageSmoothingEnabled=false
+  if(tab===0)c.drawImage(piece(0,i,+draftDecor[4]),128,130,72,108,17,0,46,80)
+  if(tab===1)c.drawImage(piece(1,i,0),0,138,62,100,16,0,48,80)
+  if(tab===2)c.drawImage(i?pets[i-1][0]:doggie,4,4,72,72)
+ })
+ positionHandles()
+}
+function positionHandles(){
+ handles.forEach((b,i)=>{
+  b.style.left=draftLayout[3+2*i]/2+'%'
+  b.style.top=draftLayout[4+2*i]/304*100+'%'
+  b.setAttribute('aria-pressed',i===layoutTab)
+ })
+}
+function movePiece(i,x,y){
+ const at=3+i*2,other=i?3:5
+ x=Math.max(31,Math.min(169,Math.round(x)))
+ y=Math.max(200,Math.min(280,Math.round(y)))
+ if(Math.abs(x-draftLayout[other])<64&&Math.abs(y-draftLayout[other+1])<64)return
+ draftLayout[at]=x;draftLayout[at+1]=y
+ positionHandles()
+}
+let drag=null
+handles.forEach((b,i)=>{
+ b.onpointerdown=e=>{
+  if(!arranging()||busy||drag||e.button!==0)return
+  showLayout(i)
+  const scale=200/$('#stage').getBoundingClientRect().width
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:draftLayout[3+i*2],v:draftLayout[4+i*2],scale}
+  b.setPointerCapture(e.pointerId)
+ }
+ b.onpointermove=e=>{
+  if(!arranging()||e.pointerId!==drag?.id||busy)return
+  movePiece(i,drag.u+(e.clientX-drag.x)*drag.scale,drag.v+(e.clientY-drag.y)*drag.scale)
+ }
+ b.onlostpointercapture=()=>{drag=null}
+ b.onkeydown=e=>{
+  const delta={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key]
+  if(!delta||busy)return
+  e.preventDefault();showLayout(i);movePiece(i,draftLayout[3+i*2]+delta[0],draftLayout[4+i*2]+delta[1])
+ }
 })
