@@ -42,7 +42,7 @@ function maker(use,look,where,name){
  draftLayout=layoutOf(use==='create'?null:room.layout)
  draftPlacement=use==='create'?{}:placementOf(room);chosenProp=0
  $('[data-do=layout]').hidden=$('[data-do=interior]').hidden=use==='mask'
- $('#pill').textContent='‹ '+{create:online&&!login?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
+ $('#pill').textContent='‹ '+{create:login?'첫 입주 · 로그인 중':online?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
  $('#places').hidden=use==='mask'
  editor.elements.nick.value=name
  editor.elements.nick.required=use!=='mask'

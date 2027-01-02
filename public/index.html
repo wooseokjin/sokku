@@ -1491,7 +1491,7 @@ function maker(use,look,where,name){
  draftLayout=layoutOf(use==='create'?null:room.layout)
  draftPlacement=use==='create'?{}:placementOf(room);chosenProp=0
  $('[data-do=layout]').hidden=$('[data-do=interior]').hidden=use==='mask'
- $('#pill').textContent='‹ '+{create:online&&!login?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
+ $('#pill').textContent='‹ '+{create:login?'첫 입주 · 로그인 중':online?'게스트 방 만들기':'소꾸 · 첫 이사',wear:'내 방 꾸미기',mask:'놀러 온 나'}[use]
  $('#places').hidden=use==='mask'
  editor.elements.nick.value=name
  editor.elements.nick.required=use!=='mask'
@@ -1906,7 +1906,7 @@ async function api(op,args={}){
  return res.json()
 }
 // 계정이 없는 방(null)과 서버가 계정 정보를 보내지 않은 경우를 구분한다.
-function showRoom(result){
+function showRoom(result,startMove=false){
  const mine=result.mine||null
  if((mine||result.login!=null)&&result.login!==null&&!/^[a-z0-9]{4,16}$/.test(typeof result.login==='string'?result.login:''))throw Error('계정 정보를 확인하지 못했어. 다시 시도해 줘!')
  ready=true
@@ -1920,6 +1920,7 @@ function showRoom(result){
  if(result.room){data.visits['v'+result.room.id]=result.marks.map(a=>({a}));myNick=result.nick;myLook=result.look}
  notes=result.notes||[];seenNote=result.seenNote||0
  render(result.room)
+ if(startMove&&login&&!owner&&!guest)create()
 }
 async function home(replay=false){
  const ticket=++epoch
@@ -1930,7 +1931,7 @@ async function home(replay=false){
   try{
    const result=await api(r?'view':'mine',r?{id:r}:{})
    if(ticket!==epoch)return
-   showRoom(result)
+   showRoom(result,first)
    if(replay===true&&owner){
     // 새로 온 것만 튼다. 많으면 마지막 여덟 장면만 재연하고 나머지는 글로 적는다. 새것이 없으면 최근 네 장면.
     const now=fresh(),list=now.length?now:records.slice(-4)
@@ -1956,10 +1957,10 @@ function render(remote){
  if(!live())notes=room.id==='demo'?(guest?demoNotes:[]):(data.notes||{})[room.id]||[]
  records=data.visits['v'+room.id]||[]
  idle()
- $('h1').textContent=guest||owner?room.name+'의 방':'소꾸'
+ $('h1').textContent=guest||owner?room.name+'의 방':login?'첫 입주 전':'소꾸'
  $('h1').classList.toggle('welcome',!guest&&!owner)
- $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?homes[regions[room.region]?room.region:'sea']+'에 사는 중'+(online?(login?' · 로그인 중':' · 게스트'):''):login?'로그인 중 · 아직 방이 없어':'나만의 작은 픽셀 세상'
- say(owner?(freshNotes()?'벽에 뭐가 붙었어!':fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?(newReplies()?'주인이 답글 달았어!':'주인 몰래 왔다!'):'놀러 올래?')
+ $('p').textContent=guest?'살짝 놀다 가요. 주인은 아직 몰라요.':owner?homes[regions[room.region]?room.region:'sea']+'에 사는 중'+(online?(login?' · 로그인 중':' · 게스트'):''):login?'로그인 중 · 이사하기를 누르면 방이 저장돼':'나만의 작은 픽셀 세상'
+ say(owner?(freshNotes()?'벽에 뭐가 붙었어!':fresh().length?'누가 다녀갔나 봐!':online&&records.length?'지금은 조용하네.':records.length?'누가 다녀갔나 봐!':'친구한테 놀러 오라고 할까?'):guest?(newReplies()?'주인이 답글 달았어!':'주인 몰래 왔다!'):login?'여긴 예시 방이야!':'놀러 올래?')
  buttons();refresh();if(first){fade=null;first=false} // 처음 열 때는 바로 그 동네가 보인다
  const account=login?button('key','계정 관리','link')+button('logout','로그아웃','link'):button('key','게스트 관리','link')+button('login','로그인','link')
  const more=$('#more')
@@ -1984,7 +1985,7 @@ function buttons(){
   return
  }
  if(acting||mode==='replay'&&!$('#log').hidden)return
- $('nav').innerHTML=guest?button('trick','장난치기','gold')+button('book','방명록'+badge(newReplies())):owner?button('invite','친구 초대','gold')+button('book','방명록'+badge(freshNotes()))+button('cctv','CCTV'+badge(fresh().length)):button('create',keyIcon+'내 방 만들기','gold')
+ $('nav').innerHTML=guest?button('trick','장난치기','gold')+button('book','방명록'+badge(newReplies())):owner?button('invite','친구 초대','gold')+button('book','방명록'+badge(freshNotes()))+button('cctv','CCTV'+badge(fresh().length)):button('create',login?'첫 입주 시작하기':keyIcon+'내 방 만들기','gold')
 }
 function jump(hash=''){
  history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))
@@ -2013,7 +2014,7 @@ function manage(){
  pop('계정 관리','<small>로그인 중인 아이디 <b>'+login+'</b><br>비밀번호를 변경하면 다른 기기에서는 로그아웃돼.</small><input name="user" type="hidden" value="'+login+'">'+secret('current-password','현재 비밀번호','current')+secret('new-password','새 비밀번호 (6자 이상)')+'<button class="gold">비밀번호 변경</button>'+notice+remove,'protect')
 }
 function signup(){
- const info=owner?roomLabel()+'<br>이 게스트 방을 새 계정에 연결할게.':'가입한 다음 내 방을 만들 수 있어.'
+ const info=owner?roomLabel()+'<br>이 게스트 방을 새 계정에 연결할게.':'가입하면 바로 내 방을 꾸밀 수 있어. 이사하기를 누르면 방이 저장돼.'
  pop('회원가입','<small>'+info+'</small>'+user+secret('new-password','비밀번호 (6자 이상)')+secret('new-password','비밀번호 확인','repeat')+'<small>이메일로 비밀번호를 찾을 수 없어. 다른 곳에서 쓰지 않는 비밀번호로 정해 줘.</small><button class="gold">회원가입</button>'+notice,owner?'protect':'signup','취소')
 }
 function signin(){
@@ -2136,7 +2137,8 @@ form.onsubmit=async e=>{
    const text=kind==='login'?'로그인했어!':login?'비밀번호 바꿨어!':'회원가입 완료!'
    ++epoch
    history.replaceState(null,'',location.pathname+location.search)
-   showRoom(r);say(text)
+   showRoom(r,kind==='signup'||kind==='login')
+   if(!editing)say(text)
   }catch(e){$('#notice').textContent=e.message}finally{busy=false}
   return
  }
