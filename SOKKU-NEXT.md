@@ -1,13 +1,13 @@
 # 소꾸 · 다음에 만들 것
 
-현재 구현은 BG28까지다. [BG29 인계와 회사 PC 실행 방법](START-HERE.md)을 먼저 확인한다. 아래 BG27 기록과 후속 아이디어는 현재 작업 지시가 아니다.
+현재 구현과 운영 반영 상태는 [작업판](COLLAB.md)과 [회사 PC 인계 및 실행 방법](START-HERE.md)에서 확인한다. 아래 BG27 기록과 후속 아이디어는 현재 작업 지시가 아니다.
 
 ## BG28 · 빈방 입주와 자유 배치
 
 - 첫 화면과 우군이네는 예시 방이다. 신규 입주와 기존 방은 [조작 방법](README.md#b안-입체-미니룸-꾸미기)을 참고한다. 실제 [입주 화면](checks/5-maker.png)과 [빈방 저장 후](checks/7-mine.png)를 볼 수 있다.
 - SQLite v7의 `rooms.placement`에서 NULL은 이전 방이고 `{}`는 직접 비워 둔 방이다. 없는 가구는 보관 상태다. 기존 `decor`, `layout`, `props`와 자리 순서는 보존한다. 이전 방은 `miniroom.js`의 `placementOf`가 기존 값으로 화면 좌표를 복원한다. 하단 고정 화분 두 개는 모두 제거했다.
 - 가구는 200×304 그림 기준 [x, y, 좌우 반전]으로 저장한다. 벽 장식, 펫, 커튼, 러그는 표시 여부만 저장한다. 바닥 경계와 충돌은 `maker.js`의 `moveItem`, `fitsItem`이 확인한다. API는 값의 형식과 범위를 확인하고 예전 방의 가장자리 배치도 수용한다. 기존 방의 겹침은 자동으로 재배치하지 않는다.
-- 구현 후에는 `node check-decor.mjs`로 빈방 재방문과 이전 방 첫 저장까지 확인한다. 배포는 우군 담당이다. C안 2층집은 추후 요청 시 진행한다.
+- 구현 후에는 `node check-decor.mjs`로 빈방 재방문과 이전 방 첫 저장까지 확인한다. 우군이 배포를 요청하면 [운영 인계](START-HERE.md#운영-인계)를 따른다. C안 2층집은 추후 요청 시 진행한다.
 
 ## BG27 당시의 B안 입체 미니룸
 
@@ -29,7 +29,7 @@
 2. **꾸미기**. 기존 침대와 책상, 마감재 5종, 펫 한 마리, 드래그와 자리 교환을 유지한다. 민트 의자처럼 직접 놓고 옮기거나 보관할 소품을 추가한다. 선택한 자리를 알아보기 쉽도록 표시하고 저장 전 취소가 가능해야 한다.
 3. **호환성**. 기존 계정과 게스트 방, 장식과 가구 데이터는 유지한다. 기존 초대 링크, 친구 시점, 냉장고와 반려돌, 방명록, 장난과 CCTV를 새 좌표에서 확인한다. 다른 집을 추가할 때도 원룸은 그대로 돌아올 수 있게 한다.
 4. **인계**. 맥북과 Windows 모두 app/sokku 하나에서 작업한다. 시작할 때 git status -sb, git log -1 --oneline, git diff --stat으로 확인한다. 변경이 있으면 보존하고, 깨끗한 main에서 git pull --ff-only로 최신화한다. AGENTS.md 또는 CLAUDE.md, START-HERE.md, COLLAB.md, README.md와 이 문서를 읽고 최신 인계에 적힌 남은 작업부터 진행한다.
-5. **검증과 배포**. node build.mjs, node check.mjs, node check-decor.mjs, node check-server.mjs와 php -l public/api.php로 확인한다. 실제 운영 DB에서 실험하지 않는다. 업로드는 우군이 public/api.php, public/index.html 순으로 직접 진행한다.
+5. **검증과 배포**. node build.mjs, node check.mjs, node check-decor.mjs, node check-server.mjs와 php -l public/api.php로 확인한다. 실제 운영 DB에서 실험하지 않는다. 현재 배포 절차는 [운영 인계](START-HERE.md#운영-인계)에서 확인한다.
 
 ## PC 넓은 방 · 가구가 곧 메뉴 (우군 채택, 구현은 추후)
 
