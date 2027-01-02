@@ -54,7 +54,7 @@ function vista(t){
  if(region==='sea')for(let i=0;i<6;i++)if(Math.sin(t*3+i)>.4)shine(50+i*15,113+i%4*3)
  g.restore()
 }
-function studioFrame(style){
+function studioFrame(style,plan){
  seed=1181
  const [curtain,wall,floor,rug]=[...style].map(Number)
  const paper=[['#fff2cc','#ffdcbd'],['#ffe9ed','#ffb9c3'],['#908ac7','#746da8'],['#dcf1b7','#afd8c2']][wall]
@@ -86,7 +86,7 @@ function studioFrame(style){
  g.save();g.translate(24,roof(24)+19);g.transform(1,-rise,0,1,0,0)
  box(-3,-3,75,64,W);box(-1,-1,71,60,T,M);g.clearRect(0,0,69,58)
  box(-5,58,79,5,H);r(-4,59,77,1,W)
- for(const x of [-2,71]){
+ if(plan.curtain)for(const x of [-2,71]){
   const cloth=drapes[curtain]
   for(let i=0;i<61;i++){
    let w=9-Math.floor(6*Math.sin(i/75*Math.PI))
@@ -96,34 +96,39 @@ function studioFrame(style){
   box(x-5,34,11,4,Y);flower(x,35,W)
  }
  g.restore()
- // 오른쪽 벽의 그림과 기타
- g.save();g.translate(100,44);g.transform(1,rise,0,1,0,0)
- box(42,22,24,30,F);box(44,24,20,26,W,M);r(46,26,16,21,'#ff9992');ell(54,36,5,5,Y)
- r(46,37,16,10,'#8194c7');r(46,40,16,1,'#a0e5e0');r(50,38,7,1,W)
- box(69,29,13,17,W);r(71,31,9,13,'#99e1e7');flower(75,37,W)
- for(const y of [30,52]){
-  box(7,y,29,4,T);r(8,y+1,27,1,F)
-  if(y===30){ell(19,22,7,7,K);ell(19,22,2,2,R);box(27,18,7,12,F);r(28,20,4,7,'#75ceb8')}
-  else{box(16,44,18,8,T);ell(24,44,7,3,K);ell(24,44,2,1,F)}
+ if(plan.pictures){
+  // 오른쪽 벽의 그림과 기타
+  g.save();g.translate(100,44);g.transform(1,rise,0,1,0,0)
+  box(42,22,24,30,F);box(44,24,20,26,W,M);r(46,26,16,21,'#ff9992');ell(54,36,5,5,Y)
+  r(46,37,16,10,'#8194c7');r(46,40,16,1,'#a0e5e0');r(50,38,7,1,W)
+  box(69,29,13,17,W);r(71,31,9,13,'#99e1e7');flower(75,37,W)
+  for(const y of [30,52]){
+   box(7,y,29,4,T);r(8,y+1,27,1,F)
+   if(y===30){ell(19,22,7,7,K);ell(19,22,2,2,R);box(27,18,7,12,F);r(28,20,4,7,'#75ceb8')}
+   else{box(16,44,18,8,T);ell(24,44,7,3,K);ell(24,44,2,1,F)}
+  }
+  g.restore()
+  sprout(110,77);sprout(112,102)
  }
- g.restore()
- sprout(110,77);sprout(112,102)
- guitarArt(187,165)
- // 화분, 덩굴과 전구
- for(const x of [5,11,44,91,108,147,181,193])hanging(x,roof(x)-2,x===5||x===193?11:3)
- for(let x=7;x<194;x++){
-  const y=roof(x)+5+Math.round(6*Math.abs(Math.sin((x-5)*Math.PI/47)))
-  r(x,y,1,1,M)
-  if(x%9===2){r(x,y,1,3,M);ell(x,y+3,3,3,'#ffcf5270');ell(x,y+3,2,2,Y);r(x,y+2,1,2,W)}
+ if(plan.wallGuitar)guitarArt(187,165)
+ if(plan.lights){
+  // 화분, 덩굴과 전구
+  for(const x of [5,11,44,91,108,147,181,193])hanging(x,roof(x)-2,x===5||x===193?11:3)
+  for(let x=7;x<194;x++){
+   const y=roof(x)+5+Math.round(6*Math.abs(Math.sin((x-5)*Math.PI/47)))
+   r(x,y,1,1,M)
+   if(x%9===2){r(x,y,1,3,M);ell(x,y+3,3,3,'#ffcf5270');ell(x,y+3,2,2,Y);r(x,y+2,1,2,W)}
+  }
+  for(const x of [38,76,129,170])starIcon(x-5,roof(x)+10)
  }
- for(const x of [38,76,129,170])starIcon(x-5,roof(x)+10)
- // 방 구석의 수납장
- timber(173,212,11,7,23)
- for(let i=0;i<2;i++){round(163,192+8*i,12,7,'#ffdfa4',M);r(168,195+8*i,3,1,D)}
- sprout(179,190)
- // 러그와 가장자리 꽃
- g.save();g.translate(91,235);g.scale(.55,.65);g.translate(-99,-256);drawRug(rug);g.restore()
- for(const [x,y] of [[47,249],[139,257]]){timber(x,y,7,5,5);sprout(x,y-4)}
+ if(plan.rug){
+  g.save();g.translate(91,235);g.scale(.55,.65);g.translate(-99,-256);drawRug(rug);g.restore()
+ }
+}
+function chestArt(){
+ timber(0,0,11,7,23)
+ for(let i=0;i<2;i++){round(-10,-20+8*i,12,7,'#ffdfa4',M);r(-5,-17+8*i,3,1,D)}
+ sprout(6,-22)
 }
 function guitarArt(x,y){
  ell(x,y-7,7,8,K);ell(x,y-7,6,7,H);ell(x,y-14,5,5,M);ell(x,y-13,4,5,H)
@@ -207,19 +212,10 @@ function inPlace(x,y,flip,draw){
 function studioPiece(i,kind,q){
  return baking('iso:'+i+':'+kind+':'+q,()=>inPlace(40,76,false,()=>i?deskArt(kind):bedArt(kind,q)))
 }
-function placeFurniture(plan,quilt){
- const pos=[itemAnchor(plan,0),itemAnchor(plan,1)]
- for(const i of pos[0][1]<pos[1][1]?[0,1]:[1,0]){
-  const [x,y]=pos[i]
-  ell(x,y+4,26,11,'#91493f48')
-  if(arranging()&&layoutTab===i)selection(x,y,26)
-  inPlace(x,y,i?x>100:x<100,()=>g.drawImage(studioPiece(i,plan[i],i?0:quilt),0,0,80,102,-40,-76,80,102))
- }
-}
 function diamond(x,y,w,selected){
  g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-w*rise);g.lineTo(x+w,y);g.lineTo(x,y+w*rise);g.closePath()
- g.fillStyle=selected?'#94ffd788':'#ffffee42';g.fill()
- g.strokeStyle=selected?'#007b56':'#fffbe2';g.stroke()
+ g.fillStyle=selected?'#94ffd788':'#ff635944';g.fill()
+ g.strokeStyle=selected?'#007b56':'#c03036';g.stroke()
 }
 function selection(x,y,w){
  diamond(x,y,w,true)
@@ -232,7 +228,6 @@ function selection(x,y,w){
 }
 const propNames=['민트 의자','책장','스탠드','화분','기타']
 const propSpots=[[148,238],[46,234],[100,263],[118,187],[170,219],[86,188],[67,249],[122,248],[152,211]]
-const propOrder=propSpots.map((_,i)=>i).sort((a,b)=>propSpots[a][1]-propSpots[b][1])
 // 각 소품의 일의 자리는 위치(0은 보관), 십의 자리는 좌우 방향이다.
 const defaultProps=[1,0,0,0,0]
 function propsOf(value){
@@ -241,7 +236,6 @@ function propsOf(value){
  const used=value.filter(Boolean).map(n=>n%10)
  return new Set(used).size===used.length?value.slice():defaultProps.slice()
 }
-let props=defaultProps.slice()
 function objectArt(i){
  if(i===0){
   const green='#68b598',cream='#a2eac3'
@@ -263,20 +257,59 @@ function objectArt(i){
  if(i===3){plant(0,0);flower(3,-24,W);flower(-4,-17,B)}
  if(i===4)guitarArt(0,0)
 }
-function placeProps(){
- const placing=editing&&layoutTab===3
- if(placing)for(const [x,y] of propSpots)diamond(x,y,14,false)
- for(const j of propOrder){
-  const i=props.findIndex(n=>n%10===j+1)
-  if(i<0)continue
-  const [x,y]=propSpots[j]
-  ell(x,y,13,4,'#70403944')
-  if(placing&&i===chosenProp)selection(x,y,18)
-  inPlace(x,y,props[i]>10,()=>objectArt(i))
+// 배치한 것만 저장한다. 가구는 바닥 중심 x, y와 좌우 반전 값이다.
+const widths={bed:30,desk:31,chair:16,shelf:15,lamp:9,plant:8,guitar:7,fridge:12,chest:18,rock:10}
+const furniture=Object.keys(widths)
+const flags=['curtain','rug','pet','pictures','lights','wallGuitar']
+const accents=['chair','shelf','lamp','plant','guitar']
+const living=['fridge','chest','rock']
+let placement={}
+function placementOf(room){
+ const v=room.placement
+ if(v&&typeof v==='object'&&!Array.isArray(v)){
+  const plan={}
+  for(const k of flags)if(v[k]===true)plan[k]=true
+  for(const k of furniture){
+   const p=v[k]
+   if(!Array.isArray(p)||p.length!==3||!p.every(Number.isInteger)||![0,1].includes(p[2]))continue
+   const [x,y]=p
+   const oldEdge=(k==='bed'||k==='desk')&&Math.abs(x-100)*3+Math.abs(y-219)*5<=220
+   const oldCorner=k==='fridge'&&x===19&&y===224||k==='chest'&&x===173&&y===212
+   if(onFloor(k,x,y)||oldEdge||oldCorner)plan[k]=p.slice()
+  }
+  return plan
  }
- if(placing&&drag?.target&&props[chosenProp]){
-  const [x,y]=propSpots[drag.target-1]
-  selection(x,y,16)
-  g.save();g.globalAlpha=.7;inPlace(x,y,props[chosenProp]>10,()=>objectArt(chosenProp));g.restore()
+ // BG27 및 이전 방은 원래 화면 좌표로 한 번 해석한다. 저장 전까지 원본은 건드리지 않는다.
+ const old=layoutOf(room.layout),bed=itemAnchor(old,0),desk=itemAnchor(old,1)
+ const plan={bed:[...bed,+(bed[0]<100)],desk:[...desk,+(desk[0]>100)],fridge:[19,224,0],chest:[173,212,0],rock:[80,258,0]}
+ for(const k of flags)plan[k]=true
+ propsOf(room.props).forEach((n,i)=>{if(n)plan[accents[i]]=[...propSpots[n%10-1],+(n>10)]})
+ return plan
+}
+function onFloor(k,x,y){
+ return Math.abs(x-100)*3+Math.abs(y-219)*5<=(96-widths[k])*3
+}
+function drawItem(k,x,y,flip,open=false){
+ inPlace(x,y,flip,()=>{
+  if(k==='bed'||k==='desk'){
+   const i=+(k==='desk')
+   g.drawImage(studioPiece(i,layout[i],i?0:+decor[4]),0,0,80,102,-40,-76,80,102)
+  }else if(k==='fridge'){g.translate(-73,-217);fridge(open)}
+  else if(k==='chest')chestArt()
+  else if(k==='rock')petRock(0,0)
+  else objectArt(accents.indexOf(k))
+ })
+}
+function placedKeys(){
+ return furniture.filter(k=>placement[k]).sort((a,b)=>placement[a][1]-placement[b][1])
+}
+function placeFurniture(items={}){
+ const selected=arranging()?activeItem():''
+ for(const k of placedKeys()){
+  const [x,y,flip]=placement[k],w=widths[k]
+  if(k!=='rock'&&k!=='fridge')ell(x,y,w-2,Math.round(w*.32),'#70403944')
+  if(k===selected)selection(x,y,w)
+  drawItem(k,x,y,flip,items.snack)
  }
+ if(drag?.blocked)diamond(...drag.blocked,widths[drag.key],false)
 }

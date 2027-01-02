@@ -76,6 +76,26 @@ function props($v){
     }
     return implode(',',$v);
 }
+// 배치 정보가 없는 기존 방은 예전 가구 좌표와 소품 번호로 표시한다.
+function placement($v){
+    if(!is_array($v))fail();
+    $sizes=['bed'=>30,'desk'=>31,'chair'=>16,'shelf'=>15,'lamp'=>9,'plant'=>8,'guitar'=>7,'fridge'=>12,'chest'=>18,'rock'=>10];
+    foreach($v as $key=>$pos){
+        if(in_array($key,['curtain','rug','pet','pictures','lights','wallGuitar'],true)){
+            if($pos!==true)fail();
+            continue;
+        }
+        if(!isset($sizes[$key])||!is_array($pos)||array_keys($pos)!==[0,1,2])fail();
+        [$x,$y,$flip]=$pos;
+        if(!is_int($x)||!is_int($y)||!in_array($flip,[0,1],true))fail();
+        // 이전 버전에서 놓을 수 있었던 가장자리 좌표도 다시 저장할 수 있다.
+        if($key==='fridge'&&$x===19&&$y===224)continue;
+        if($key==='chest'&&$x===173&&$y===212)continue;
+        $limit=in_array($key,['bed','desk'],true)?220:(96-$sizes[$key])*3;
+        if(abs($x-100)*3+abs($y-219)*5>$limit)fail();
+    }
+    return json_encode((object)$v);
+}
 function words($t,$min){
     if(!is_string($t)||!preg_match('/^[^\p{Cc}]{'.$min.',60}$/uD',$t)||($min&&trim($t)===''))fail(400,'text');
     return trim($t);
@@ -148,10 +168,14 @@ try{
         try{$db->exec("ALTER TABLE rooms ADD COLUMN props TEXT NOT NULL DEFAULT '1,0,0,0,0'");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
         $db->exec('PRAGMA user_version=6');
     }
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()<7){
+        try{$db->exec("ALTER TABLE rooms ADD COLUMN placement TEXT");}catch(PDOException $e){if(strpos($e->getMessage(),'duplicate')===false)throw $e;}
+        $db->exec('PRAGMA user_version=7');
+    }
     if($new)@chmod($dir.'/rooms.sqlite',0600); // 폴더를 707로 열어도 DB 파일은 PHP 계정만 읽는다
     $me=hash('sha256',$token);
     // 방을 만들기 전에도 회원 세션은 유지한다. 공개 응답에는 아이디를 싣지 않는다.
-    $mine=run('SELECT r.id,r.name,r.look,r.region,r.decor,r.layout,r.props,a.login
+    $mine=run('SELECT r.id,r.name,r.look,r.region,r.decor,r.layout,r.props,r.placement,a.login
         FROM rooms r LEFT JOIN accounts a ON a.id=r.id
         WHERE r.owner=? OR r.id=(SELECT id FROM sessions WHERE token=? AND expiry>?)',[$me,$me,time()])->fetch(PDO::FETCH_ASSOC);
     $login=$mine['login']??null;
@@ -160,6 +184,7 @@ try{
         $mine['look']=shape($mine['look']);
         $mine['layout']=array_map('intval',explode(',',$mine['layout']));
         $mine['props']=array_map('intval',explode(',',$mine['props']));
+        if($mine['placement']!==null)$mine['placement']=json_decode($mine['placement']);
     }
     $account=$mine['id']??null;
     if(!$mine){
@@ -289,16 +314,21 @@ try{
     }
     if($op==='wear'){
         if(!$mine||!nick($n)||!look($p['look']??null))fail();
-        run('UPDATE rooms SET name=?,look=?,region=?,decor=?,layout=?,props=? WHERE id=?',[$n,implode(',',$p['look']),region($p['region']??$mine['region']),decor($p['decor']??$mine['decor']),layout($p['layout']??$mine['layout']),props($p['props']??$mine['props']),$mine['id']]);
+        $plan=array_key_exists('placement',$p)?placement($p['placement']):null;
+        run('UPDATE rooms SET name=?,look=?,region=?,decor=?,layout=?,props=?,placement=COALESCE(?,placement) WHERE id=?',[
+            $n,implode(',',$p['look']),region($p['region']??$mine['region']),decor($p['decor']??$mine['decor']),
+            layout($p['layout']??$mine['layout']),props($p['props']??$mine['props']),$plan,$mine['id']
+        ]);
         out(['ok'=>true]);
     }
     if($op==='visit'||$op==='view'||$op==='note'){
         if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))fail();
-        $room=run('SELECT id,name,look,region,decor,layout,props FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
+        $room=run('SELECT id,name,look,region,decor,layout,props,placement FROM rooms WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
         if(!$room)fail(404);
         $room['look']=shape($room['look']);
         $room['layout']=array_map('intval',explode(',',$room['layout']));
         $room['props']=array_map('intval',explode(',',$room['props']));
+        if($room['placement']!==null)$room['placement']=json_decode($room['placement']);
         // 방문객에게는 남은 흔적만 준다. 누가 언제 했는지는 주인의 CCTV에만 있다.
         if($op==='view')out(['room'=>$room,'hasMine'=>(bool)$mine,'home'=>(bool)$account||$resume,'nick'=>$mine?$mine['name']:'','look'=>$mine?$mine['look']:null,'notes'=>notes($id),'marks'=>run('SELECT a FROM visits WHERE id=? ORDER BY seq',[$id])->fetchAll(PDO::FETCH_COLUMN)]);
         if($op==='note')$text=words($p['t']??null,1);
@@ -312,7 +342,8 @@ try{
         $id=$account??bin2hex(random_bytes(16));
         if($account&&!run('SELECT 1 FROM sessions WHERE token=? AND id=? AND expiry>?',[$me,$id,time()])->fetchColumn())fail(409,'changed');
         $token=bin2hex(random_bytes(32));
-        run('INSERT INTO rooms(id,owner,name,look,region,decor,layout,props) VALUES(?,?,?,?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region,decor($p['decor']??'00000'),layout($p['layout']??DEFAULT_LAYOUT),props($p['props']??[1,0,0,0,0])]);
+        $plan=array_key_exists('placement',$p)?placement($p['placement']):(isset($p['layout'])||isset($p['props'])?null:'{}');
+        run('INSERT INTO rooms(id,owner,name,look,region,decor,layout,props,placement) VALUES(?,?,?,?,?,?,?,?,?)',[$id,hash('sha256',$token),$n,implode(',',$p['look']),$region,decor($p['decor']??'00000'),layout($p['layout']??DEFAULT_LAYOUT),props($p['props']??[1,0,0,0,0]),$plan]);
         $db->commit();
         if(!$account)cookie($token);
         out(['id'=>$id]);

@@ -150,16 +150,18 @@ const baked=new Map()
 function baking(key,fn){if(!baked.has(key))baked.set(key,bake(fn));return baked.get(key)}
 function build(){
  dark=tod==='night'
- back=baking(region+tod,landscape);front=bake(()=>studioFrame(decor))
+ back=baking(region+tod,landscape);front=bake(()=>studioFrame(decor,placement))
  makeIcon($('#light canvas'))
  for(const n of tods)document.body.classList.toggle(n,n===tod)
 }
 // 시간대나 동네가 바뀌면 앞 그림이 스르르 사라진다.
+let frameStyle=''
 function setView(where,when,style,plan,things){
- props=things
+ placement=things
+ const frameKey=style+flags.filter(k=>k!=='pet'&&things[k]).join()
  layout=plan
- if(where===region&&when===tod&&style===decor&&back)return
- if(style!==decor){decor=style;fade=null}
+ if(where===region&&when===tod&&frameKey===frameStyle&&back)return
+ if(frameKey!==frameStyle){frameStyle=frameKey;decor=style;fade=null}
  else if(back&&!still()){fade=bake(()=>g.drawImage(screen2.canvas,0,0));fadeAt=performance.now()}
  region=where;tod=when;build()
 }
@@ -206,13 +208,14 @@ function paint(t,v){
  g.drawImage(baking('sky:'+tod,studioSky),0,0)
  vista(t);g.drawImage(front,0,0)
  for(let i=0;i<Math.min(8,stuck);i++)sticky(...notesAt(i),i)
- placeFurniture(layout,+decor[4])
- inPlace(19,224,false,()=>{g.translate(-73,-217);fridge(items.snack)})
- placeProps()
+ placeFurniture(items)
  if(dark){
   r(0,0,200,304,'#3023614d')
-  const [x,y]=itemAnchor(layout,1)
-  for(const [a,b] of [[x,y-33],[112,79],[32,99]]){
+  const lights=[[32,99]]
+  if(placement.lights)lights.push([112,79])
+  if(placement.desk)lights.push([placement.desk[0],placement.desk[1]-33])
+  if(placement.lamp)lights.push([placement.lamp[0],placement.lamp[1]-20])
+  for(const [a,b] of lights){
    const glow=g.createRadialGradient(a,b,1,a,b,46)
    glow.addColorStop(0,'#ffde8599');glow.addColorStop(1,'#ffac4600');r(a-46,b-46,92,92,glow)
   }
@@ -221,7 +224,7 @@ function paint(t,v){
  const busy=!!action,pair=busy||here,[there,aside]=busy?targets[action]:[125,here?87:94]
  const go=(k,to)=>spot[k]=quiet?to:Math.abs(to-spot[k])<.6?to:spot[k]+(to-spot[k])*.16
  go('owner',aside);const dog=pair?[60,243]:[62,242];spot.dog=quiet?dog:spot.dog.map((n,i)=>n+(dog[i]-n)*.16)
- if(arranging())return
+ if(arranging()&&activeItem()&&placement[activeItem()])return
  if(items.clean)for(const [x,y] of [[52,240],[87,258],[134,247],[152,222],[70,226]])if(quiet||Math.sin(t*3+x)>-.3)shine(x,y)
  if(look)person(look,spot.owner,235,t)
  if(guest&&pair){
@@ -243,14 +246,16 @@ function paint(t,v){
    if(action==='clean'){for(let i=0;i<34;i++)r(x-16-i*.35,203+i,2,1,i%9?T:H);round(x-35,235,16,8,Y);r(x-33,239,12,1,D)}
   }
  }
- petRock(80,258)
- const dx=Math.round(spot.dog[0])+Math.round((pair?2:5)*Math.sin(t*1.3)),dy=Math.round(spot.dog[1])
- spot.pet=[dx,dy]
- g.save();g.translate(dx,dy);g.scale(.75,.75);g.translate(-dx,-dy)
- if(layout[2])pal(layout[2]-1,dx,dy,t+2)
- else{ell(dx,dy,15,3,'#78473f44');g.drawImage(doggie,dx-18,dy-34+Math.round(Math.sin(t*5)))}
- g.restore()
- if(items.dog)heart(dx-3,dy-31+Math.round(Math.sin(t*4)))
+ if(action==='rock'&&!placement.rock)petRock(80,258)
+ if(placement.pet||action==='dog'){
+  const dx=Math.round(spot.dog[0])+Math.round((pair?2:5)*Math.sin(t*1.3)),dy=Math.round(spot.dog[1])
+  spot.pet=[dx,dy]
+  g.save();g.translate(dx,dy);g.scale(.75,.75);g.translate(-dx,-dy)
+  if(layout[2])pal(layout[2]-1,dx,dy,t+2)
+  else{ell(dx,dy,15,3,'#78473f44');g.drawImage(doggie,dx-18,dy-34+Math.round(Math.sin(t*5)))}
+  g.restore()
+  if(items.dog)heart(dx-3,dy-31+Math.round(Math.sin(t*4)))
+ }
  if(items.gift)present(114,257)
  if(items.poop)dung(130,249)
  for(let i=0;i<2;i++)if(Math.sin(t*2+i*4)>.3)shine(61+i*79,47+i*6)
@@ -263,10 +268,12 @@ function paint(t,v){
 function touched(x,y,v){
  const near=(a,b,w,h)=>Math.abs(x-a)<w&&y>b-h&&y<b+4
  if(v.stuck&&Array.from({length:Math.min(8,v.stuck)},(_,i)=>notesAt(i)).some(([a,b])=>near(a+4,b+9,7,12)))return 'notes'
- if(near(80,258,11,16))return 'rock'
- if(near(...spot.pet,14,26))return ['dog','cat','bunny'][layout[2]]
+ if(placement.pet&&near(...spot.pet,14,26))return ['dog','cat','bunny'][layout[2]]
  if(v.look&&near(spot.owner,235,16,45))return 'owner'
- if(near(19,224,12,46))return 'fridge'
+ for(const k of placedKeys().reverse()){
+  const [a,b]=placement[k]
+  if(near(a,b,widths[k],heights[k]))return k==='fridge'||k==='rock'?k:''
+ }
  if(x>=22&&x<=94&&y>=roof(x)+18&&y<=roof(x)+78)return 'window'
  return ''
 }

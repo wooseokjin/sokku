@@ -144,25 +144,34 @@ textarea{background:#fff2a6;resize:none;display:block;margin:12px 0 9px}
 .placing #modes{flex:1}
 .placing #modes button{flex:1}
 #hint{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:7px;font-size:13px;color:#784034}
-#hint button{background:white;border:2px solid #67424b;border-radius:9px;padding:6px 8px}
+#hint button{background:white;white-space:nowrap;border:2px solid #67424b;border-radius:9px;padding:6px 5px}
 #handles{position:absolute;inset:0;pointer-events:none}
-#handles button{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;width:27%;height:16%;transform:translate(-50%,-70%);user-select:none;-webkit-user-select:none}
-#handles button:after{content:"✥";position:absolute;top:-9px;left:calc(50% - 14px);border:2px solid #452940;background:#fff8e7;border-radius:9px;width:24px;font:18px/22px sans-serif}
+#handles button{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;transform:translate(-50%,-100%);min-width:22px;min-height:22px;user-select:none;-webkit-user-select:none}
+#handles button[aria-pressed=true]:after{content:"✥";position:absolute;top:-15px;left:calc(50% - 14px);border:2px solid #452940;background:#fff8e7;border-radius:9px;width:24px;font:18px/22px sans-serif}
 #handles button[aria-pressed=true]:after{background:#95f4c8;border-color:#12634e}
 #handles button:active{cursor:grabbing}
 .line button,#modes button{padding-inline:6px}
 .line #label{font-size:11px}
 @media(max-width:359px){.line button,#modes button{padding-inline:4px;font-size:12px}.line #label{font-size:10px}#hint{font-size:12px}}
 #hint{gap:4px}#hint span{flex:1}#hint button{font-size:12px}
-.placing #shelf.props{grid-template-columns:repeat(5,1fr)}
+#shelf.interior.props{grid-template-columns:repeat(5,minmax(0,1fr))}
+#shelf.interior.accents{grid-template-columns:repeat(3,1fr)}
 #shelf.props canvas{width:100%;height:auto}
 #shelf.props button{padding:1px;font-size:clamp(10px,3.1cqw,12px);white-space:nowrap}
 #shelf.props [aria-pressed=true]:after{background:#16855a}
-#shelf.props .stored{opacity:.68}
+#shelf .stored{background:#fffaf0}
+#shelf .stored:before{content:"+";position:absolute;right:3px;top:3px;background:#f1dfb6;border-radius:6px;font:700 14px/17px sans-serif;width:17px}
+#shelf .selected{box-shadow:inset 0 0 0 2px #16855a}
+#shelf .remove{font-size:22px;color:#875a48}
+#hint span{line-height:1.35;word-break:keep-all}
+#hint span.blocked{color:#b32236}
+#hint button:disabled{opacity:.5}
+@media(max-width:359px){#hint button{font-size:11px}#tabs button{font-size:12px}}
+
 </style>
 <main>
 <figure>
-<div id="stage"><canvas id="view" width="200" height="304"></canvas><button type="button" id="tap" aria-label="방 안 친구들에게 말 걸기"></button><div id="handles" hidden><button type="button" aria-label="침대 이동"></button><button type="button" aria-label="책상 이동"></button></div><div id="say" role="status"></div></div>
+<div id="stage"><canvas id="view" width="200" height="304"></canvas><button type="button" id="tap" aria-label="방 안 친구들에게 말 걸기"></button><div id="handles" hidden></div><div id="say" role="status"></div></div>
 <header><h1></h1><p></p></header>
 <button type="button" id="pill" data-do="undo"></button>
 <div id="rec" hidden></div>

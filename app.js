@@ -1,7 +1,7 @@
 const tricks={
  rock:['반려돌에게 말 걸기','반려돌에게 고민 상담을 요청함.','반려돌 무응답으로 귀가.'],
- get dog(){const pet=petNames[layout[2]];return [pet+' 쓰다듬기',pet+' 쓰담쓰담!','주인보다 방문객을 더 반김.']},
- snack:['냉장고 털기','냉장고 개방.','내일 아침에 먹으려던 푸딩 소실.'],
+ get dog(){const pet=(placement.pet?'':'동네 ')+petNames[layout[2]];return [pet+' 쓰다듬기',pet+' 쓰담쓰담!','주인보다 방문객을 더 반김.']},
+ get snack(){return placement.fridge?['냉장고 털기','냉장고 개방.','내일 아침에 먹으려던 푸딩 소실.']:['푸딩 먹기','푸딩을 꺼냈다.','푸딩을 한입에 꿀꺽!']},
  gift:['선물 놓고 가기','집들이 선물을 슬쩍 놓고 감.','휴지 30롤. 복층이 됐다.'],
  poop:['똥 싸고 가기','화장실 위치를 물어봄.','대답을 기다리지 못함.'],
  clean:['몰래 청소하기','바닥 청소를 시작함.','반려돌까지 닦고 감.'],
@@ -23,7 +23,7 @@ const say=s=>$('#say').textContent=s
 let offer='',fled=false,fleeing=0
 let peek='',ready=false,first=true
 const nowTod=()=>todAt(new Date().getHours())
-const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod(),editing?draftDecor:decorOf(room?.decor),editing?draftLayout:layoutOf(room?.layout),editing?draftProps:propsOf(room?.props))
+const refresh=()=>setView(editing?draftRegion:regions[room?.region]?room.region:'sea',peek||nowTod(),editing?draftDecor:decorOf(room?.decor),editing?draftLayout:layoutOf(room?.layout),editing?draftPlacement:placementOf(room))
 const homes={sea:'바다마을',city:'도시 한복판',country:'시골마을',snow:'눈 내리는 산골'}
 // 청소하면 똥이 사라지고 냉장고가 닫힌다. 어지르면 반짝임이 사라진다. 선물은 남는다.
 function apply(set,a){if(a==='clean'){delete set.poop;delete set.snack}if(a==='poop'||a==='snack')delete set.clean;set[a]=true}
@@ -98,7 +98,7 @@ function render(remote){
  const id=q.get('r'),name=q.get('n'),l=q.get('l')||'',look=/^\d$/.test(l)?looks[l]:l.split('.').map(Number)
  const valid=/^[a-z0-9]{8,24}$/.test(id)&&nameOK(name)&&looksOK(look)
  guest=!!remote||!!valid||id==='demo'
- room=remote||(valid?{id,name,look,decor:decorOf(q.get('d')),layout:layoutOf(q.get('f')),props:propsOf(q.get('p')),region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
+ room=remote||(valid?{id,name,look,decor:decorOf(q.get('d')),layout:layoutOf(q.get('f')),props:propsOf(q.get('p')),placement:readPlacement(q.get('b')),region:regions[q.get('g')]?q.get('g'):'sea'}:guest?demo:data.mine||demo)
  owner=!guest&&!!data.mine
  if(!live())notes=room.id==='demo'?(guest?demoNotes:[]):(data.notes||{})[room.id]||[]
  records=data.visits['v'+room.id]||[]
@@ -177,7 +177,10 @@ function confirmRemoval(){
 function trick(){
  pop('뭐 하고 갈까?',who()+'<small>별명과 장난이 방 주인 CCTV에 남아요.</small><div class="grid">'+Object.entries(tricks).filter(([k])=>k!=='note').map(([k,v])=>button('act:'+k,v[0])).join('')+'</div>')
 }
-const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea',d:decorOf(room.decor),f:layoutOf(room.layout).join(','),p:propsOf(room.props).join(',')}).toString()
+function readPlacement(text){
+ try{return JSON.parse(text)}catch{return null}
+}
+const visitHash=()=>online?'r='+room.id:room.id==='demo'?'r=demo':new URLSearchParams({r:room.id,n:room.name,l:lookOf(room.look).join('.'),g:room.region||'sea',d:decorOf(room.decor),f:layoutOf(room.layout).join(','),p:propsOf(room.props).join(','),b:JSON.stringify(placementOf(room))}).toString()
 function share(hash,title,help){
  pop(title,'<small>'+help+'</small><input readonly aria-label="링크">'+button('copy','링크 복사','gold')+'<small id="notice"></small>')
  form.querySelector('input').value=location.href.split('#')[0]+'#'+hash
@@ -300,8 +303,8 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   if(online)await api('wear',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps})
-   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps});save()}
+   if(online)await api('wear',{n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,placement:draftPlacement})
+   else{Object.assign(data.mine,{name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,placement:draftPlacement});save()}
    await home();say('어때, 나 좀 귀엽지?')
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
@@ -310,7 +313,7 @@ editor.onsubmit=async e=>{
   if(busy)return
   busy=true
   try{
-   const created=await api('create',{account:accountId,n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps})
+   const created=await api('create',{account:accountId,n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,placement:draftPlacement})
    const r=await api('mine')
    if(!r.mine)throw Error('쿠키를 허용해 줘!')
    if(r.mine.id!==created.id)throw Error(problems.changed)
@@ -320,7 +323,7 @@ editor.onsubmit=async e=>{
   }catch(e){$('#oops').textContent=e.message}finally{busy=false}
   return
  }
- data.mine={id:uid(),name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,props:draftProps};save();jump()
+ data.mine={id:uid(),name:n,look:draft,region:draftRegion,decor:draftDecor,layout:draftLayout,placement:draftPlacement};save();jump()
 }
 // 모습을 바꾸러 가기 전에 하던 창으로 돌아간다.
 let goBack=()=>{}
@@ -346,18 +349,16 @@ document.addEventListener('click',async e=>{
  if(k==='interior')switchShelf(true)
  if(k==='layout')switchShelf(false,true)
  if(k.startsWith('layoutTab:'))showLayout(+k.slice(10))
- if(k.startsWith('model:')){draftLayout[layoutTab]=+k.slice(6);showLayout(layoutTab)}
- if(k.startsWith('prop:'))selectProp(+k.slice(5))
- if(k==='rotate')changeProp(draftProps[chosenProp]+(draftProps[chosenProp]>10?-10:10))
- if(k==='store')changeProp(0)
- if(k==='swap'){
-  const [x,y,u,z]=draftLayout.slice(3)
-  draftLayout.splice(3,4,u,z,x,y);positionHandles()
- }
+ if(k.startsWith('model:'))pickModel(+k.slice(6))
+ if(k.startsWith('prop:'))pickItem(+k.slice(5))
+ if(k==='rotate')rotateItem()
+ if(k==='store')storeItem()
+ if(k==='swap')swapFurniture()
+ if(k.startsWith('accent:'))toggleAccent(k.slice(7))
  if(k.startsWith('decorTab:')){decorTab=+k.slice(9);showFinishes()}
- if(k.startsWith('finish:'))chooseDecor(draftDecor.slice(0,decorTab)+k.slice(7)+draftDecor.slice(decorTab+1))
+ if(k.startsWith('finish:'))pickFinish(+k.slice(7))
  if(k==='dice'){
-  if(decorTab>=0)chooseDecor(finishes.map(()=>Math.floor(Math.random()*4)).join(''))
+  if(decorTab>=0)chooseDecor(finishes.slice(0,5).map(()=>Math.floor(Math.random()*4)).join(''))
   else{draft=dice();dress(true)}
  }
  if(k.startsWith('tab:')){tab=+k.slice(4);dress()}
